@@ -376,14 +376,14 @@ function toast(msg){clearTimeout(timer);$('#toast').textContent=msg;timer=setTim
 function save(){db.demo=Object.values(db.cards).some(c=>c.demo)||db.table.some(t=>t.c.demo);const cur=lib.list.find(b=>b.id===(lib.active||lib.last));if(cur)cur.db=db;try{localStorage.setItem(LKEY,JSON.stringify({active:lib.active,last:lib.last,table:db.table,list:lib.list.map(b=>({...b,db:{...b.db,table:undefined}}))}))}catch{alert('No se pudo guardar. Exportá tu colección antes de cerrar.')}render()}
 const over=document.createElement('div');over.id='over';$('#scene').append(over);over.append(turn)
 // cam: 0 = mirando la mesa, 1 = mirando la biblioteca. car: la carpeta levantada con la mano
-let cam=0,camGoal=0,car={bx:0,by:0,tbx:0,tby:0,lift:0,tlift:0,vl:0,s:1,ts:1,rot:0},shake=0
+let cam=0,camGoal=0,car={bx:0,by:0,tbx:0,tby:0,lift:0,tlift:0,vl:0,s:1,ts:1,rot:0,st:0,tst:0},shake=0
 let CAMY=330,CAMZ=.12// en el celular la cámara se aleja más para que entre la biblioteca entera
 function view(pos=p%2){
  const tilt=13+30*cam,es=scale*zoom*(1-CAMZ*cam),sh=shake?Math.sin(performance.now()/14)*shake:0
  $('#scene').style.transform='translate('+panX+'px,'+(panY+ROOM*scale/2+cam*CAMY*scale+sh)+'px) scale('+es+')'
  table.style.setProperty('--tilt',tilt.toFixed(2)+'deg');table.style.setProperty('--dof',((1-cam)*7).toFixed(2)+'px')
- book.style.setProperty('--lift',car.lift.toFixed(1));book.style.setProperty('--liftpx',car.lift.toFixed(1)+'px')
- book.style.transform='translate3d('+car.bx.toFixed(1)+'px,'+(car.by+(single?cam*300:0)).toFixed(1)+'px,0) scale('+car.s.toFixed(3)+') translateX('+((single?(0.5-pos)*500:0)*(1-shutT)+250*shutT)+'px) rotateX('+(rx+tilt-13).toFixed(2)+'deg) rotateY('+ry+'deg) rotateZ('+(rz+car.rot).toFixed(2)+'deg) translateZ('+(THICK+car.lift).toFixed(1)+'px)'
+ book.style.setProperty('--lift',(car.lift+car.st*120).toFixed(1));book.style.setProperty('--liftpx',car.lift.toFixed(1)+'px')
+ book.style.transform='translate3d('+car.bx.toFixed(1)+'px,'+(car.by+(single?cam*300:0)).toFixed(1)+'px,0) scale('+car.s.toFixed(3)+') translateX('+((single?(0.5-pos)*500:0)*(1-shutT)+250*shutT)+'px) rotateX('+((rx+tilt-13)*(1-car.st)+4*car.st).toFixed(2)+'deg) rotateY('+ry+'deg) rotateZ('+(rz+car.rot).toFixed(2)+'deg) translateZ('+(THICK+car.lift).toFixed(1)+'px)'
  over.style.transform=book.style.transform
  typeof shine==='function'&&shine()
 }
@@ -1283,12 +1283,13 @@ function wtick(){
  const dx=car.tbx-car.bx;car.bx+=dx*.2;car.by+=(car.tby-car.by)*.2
  car.rot+=(Math.max(-9,Math.min(9,-dx*.05))-car.rot)*.2
  car.s+=(car.ts-car.s)*.12
+ car.st+=(car.tst-car.st)*.09;if(Math.abs(car.tst-car.st)<.002)car.st=car.tst
  const wasUp=car.lift>.5
  car.vl+=(car.tlift-car.lift)*.11;car.vl*=.8;car.lift+=car.vl
  if(car.tlift===0&&car.lift<0){if(wasUp&&car.vl<-2.5)shake=Math.min(5,-car.vl*.5);car.lift=0;car.vl=-car.vl*.32}
  shake*=.86;if(shake<.15)shake=0
  view(p%2)
- const still=cam===camGoal&&Math.abs(dx)<.3&&Math.abs(car.tby-car.by)<.3&&Math.abs(car.vl)<.05&&Math.abs(car.lift-car.tlift)<.3&&Math.abs(car.ts-car.s)<.002&&Math.abs(car.rot)<.05&&!shake
+ const still=cam===camGoal&&Math.abs(dx)<.3&&Math.abs(car.tby-car.by)<.3&&Math.abs(car.vl)<.05&&Math.abs(car.lift-car.tlift)<.3&&Math.abs(car.ts-car.s)<.002&&car.st===car.tst&&Math.abs(car.rot)<.05&&!shake
  if(still&&!carrying){car.bx=car.tbx;car.by=car.tby;car.lift=car.tlift;car.s=car.ts;car.rot=0;view(p%2);return}
  world()
 }
@@ -1313,6 +1314,7 @@ function carryMove(d){
  // subir la mano lleva la mirada a la biblioteca; bajarla, de vuelta a la mesa
  camGoal=Math.max(0,Math.min(1,(-dy-30)/(innerHeight*.32)))
  car.ts=1-.55*camGoal
+ car.tst=Math.min(1,camGoal*1.25)
  hotSlot()
  world()
 }
@@ -1322,33 +1324,33 @@ function carryEnd(d,ok){
  const home=room.querySelector('.bslot.home');home?.classList.remove('hot')
  if(ok&&d.moved&&Math.max(cam,camGoal)>.45&&home)return storeBook()
  // vuelve a la mesa: cae con peso
- car.tbx=car.tby=0;car.tlift=0;car.ts=1;camGoal=0;world()
+ car.tbx=car.tby=0;car.tlift=0;car.ts=1;car.tst=0;camGoal=0;world()
 }
 function settle(){return new Promise(res=>{const t=()=>{if(!wRaf)return res();requestAnimationFrame(t)};t()})}
-function fly(el,from,to,ms,arc=60){
+function fly(el,from,to,ms,arc=60,tilt=-4){
  const W=220,H=300
  const at=(r,extra='')=>'translate('+r.left.toFixed(1)+'px,'+r.top.toFixed(1)+'px) scale('+(r.width/W).toFixed(4)+','+(r.height/H).toFixed(4)+')'+extra
  const mid={left:(from.left+to.left)/2,top:Math.min(from.top,to.top)/2+Math.max(from.top,to.top)/2-arc,width:(from.width+to.width)/2*1.06,height:(from.height+to.height)/2*1.06}
  el.style.transform=at(to)
- return el.animate([{transform:at(from)},{transform:at(mid,' rotate(-4deg)'),offset:.45},{transform:at(to)}],{duration:ms,easing:'cubic-bezier(.5,0,.25,1)'}).finished
+ return el.animate([{transform:at(from)},{transform:at(mid,' rotate('+tilt+'deg)'),offset:.45},{transform:at(to)}],{duration:ms,easing:'cubic-bezier(.5,0,.25,1)'}).finished
 }
 function flyer(b,r){const el=miniEl(b,'mini fly');el.style.transform='translate('+r.left+'px,'+r.top+'px) scale('+r.width/220+','+r.height/300+')';document.body.append(el);return el}
 // dónde queda algo si la cámara estuviera en c (sin moverla de verdad)
-function measureAt(c,fn){const k=cam,kb={...car};cam=c;Object.assign(car,{bx:0,by:0,lift:0,s:1,rot:0});view(p%2);const r=fn();cam=k;Object.assign(car,kb);view(p%2);return r}
+function measureAt(c,fn){const k=cam,kb={...car};cam=c;Object.assign(car,{bx:0,by:0,lift:0,s:1,rot:0,st:0});view(p%2);const r=fn();cam=k;Object.assign(car,kb);view(p%2);return r}
 const OUT='translateZ(330px) translateY(-30px) rotateY(-90deg)'
 // vuela de la mesa hasta delante de su lugar, gira y entra empujada hasta el fondo
 async function putBack(cur){
- const from=lidRect(),f=flyer(cur,from)
+ const carryFrom=car.st>.5,from=lidRect(),f=flyer(cur,from)
  book.classList.add('away')
- Object.assign(car,{bx:0,by:0,tbx:0,tby:0,lift:0,tlift:0,vl:0,s:1,ts:1,rot:0})
+ Object.assign(car,{bx:0,by:0,tbx:0,tby:0,lift:0,tlift:0,vl:0,s:1,ts:1,rot:0,st:0,tst:0})
  camGoal=1;world()
  storing=cur.id;renderShelf()
  const slot=()=>room.querySelector('.bslot[data-id="'+cur.id+'"]')
  const to=measureAt(1,()=>slot().querySelector('.fr').getBoundingClientRect())
- await fly(f,from,to,700,70)
+ await fly(f,from,to,carryFrom?520:700,carryFrom?14:70,carryFrom?0:-4)
  const el=slot();el.classList.remove('hid');f.remove()
  const sb=el.querySelector('.sb');el.classList.remove('out')
- await sb.animate([{transform:OUT},{transform:'translateZ(300px) translateY(-14px) rotateY(-90deg)',offset:.2},{transform:'translateZ(150px) translateY(-8px)',offset:.55},{transform:'translateZ(-7px)',offset:.86},{transform:'none'}],{duration:950,easing:'cubic-bezier(.45,0,.3,1)'}).finished
+ await sb.animate([{transform:OUT},{transform:'translateZ(290px) translateY(-24px) rotateY(-68deg)',offset:.25},{transform:'translateZ(200px) translateY(-14px) rotateY(-34deg)',offset:.5},{transform:'translateZ(90px) translateY(-5px) rotateY(-8deg)',offset:.72},{transform:'translateZ(-7px)',offset:.9},{transform:'none'}],{duration:1500,easing:'cubic-bezier(.4,0,.35,1)'}).finished
  shake=1.6;world()
  storing=null;lib.last=cur.id;lib.active=null
 }
