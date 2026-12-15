@@ -13,7 +13,20 @@ canvas{display:block;touch-action:none;outline:none}
 #tip{position:fixed;pointer-events:none;background:#fff9ed;color:#2c2a22;padding:5px 10px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;box-shadow:0 4px 12px #0005;transform:translate(14px,14px)}
 .bar span{align-self:center;padding:0 8px;font-size:13px;color:#5b5a52;white-space:nowrap}
 .bar [hidden]{display:none}
-#cardInfo{position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);transform:translate(-50%,10px);background:#fff9edf2;color:#2c2a22;padding:9px 16px;border-radius:14px;font-size:14px;text-align:center;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 6px 18px #0006;max-width:86vw}
+#cardInfo{position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);transform:translate(-50%,10px);background:#fff9edf2;color:#2c2a22;padding:9px 16px;border-radius:14px;font-size:14px;text-align:center;opacity:0;transition:.3s;box-shadow:0 6px 18px #0006;max-width:86vw;pointer-events:none}
+#cardInfo.on{pointer-events:auto}#cardInfo small{display:block;color:#6b6556;font-size:12.5px;margin-top:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:9px}
+.row button,.list .more{border:0;border-radius:14px;padding:8px 13px;font:inherit;font-size:13.5px;background:#ece3cf;color:#2f2a22;cursor:pointer}
+.row button.on,.row button.green{background:#17695e;color:#fff}.row button.danger{background:#a5372b;color:#fff}
+#sheet{position:fixed;right:16px;top:60px;bottom:86px;width:min(370px,calc(100vw - 32px));background:#fff9ed;border-radius:20px;box-shadow:0 14px 40px #000a;display:flex;flex-direction:column;transform:translateX(calc(100% + 30px));transition:transform .45s cubic-bezier(.2,.9,.25,1);z-index:5}
+#sheet.on{transform:none}#sheet header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}#sheet header b{font:600 18px Georgia,serif}
+#sheet header button{border:0;background:#ece3cf;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:14px}
+#sheetBody{overflow:auto;padding:4px 16px 16px;text-align:center}#sheetBody input{width:100%;box-sizing:border-box;border:1px solid #d9cdb2;border-radius:12px;padding:10px 12px;font:inherit;background:#fff}
+#sheetBody p{color:#6b6556;font-size:13px;margin:10px 0}#sheetBody .big{width:min(240px,70%);border-radius:12px;box-shadow:0 8px 22px #0005;margin-top:6px}
+.list{display:flex;flex-direction:column;gap:6px;text-align:left}.list .res{display:flex;gap:10px;align-items:center;border:0;background:#f3ead8;border-radius:12px;padding:6px;cursor:pointer;font:inherit;text-align:left}
+.list .res img{width:46px;border-radius:4px}.list .res small{display:block;color:#6b6556;font-size:12px}.list .res:hover{background:#eadfc6}
+#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-20px);background:#17695e;color:#fff;padding:9px 16px;border-radius:14px;opacity:0;transition:.35s;pointer-events:none;font-size:14px}#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:640px){#sheet{top:auto;left:8px;right:8px;width:auto;height:62vh;bottom:78px;transform:translateY(calc(100% + 100px))}#sheet.on{transform:none}}
 #cardInfo.on{opacity:1;transform:translate(-50%,0)}#cardInfo b{font:600 16px Georgia,serif;display:block}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#1b120b;color:#f3e3c6;font:18px Georgia,serif;transition:opacity .8s}
 </style>
@@ -22,7 +35,9 @@ canvas{display:block;touch-action:none;outline:none}
 <div id="hint">Arrastrá para mirar · Rueda o pellizco para acercarte · Agarrá las cosas de la mesa</div>
 <div id="tip"></div>
 <div id="cardInfo"></div>
-<div class="bar"><button id="vDesk" class="on">Mesa</button><button id="vShelf">Biblioteca</button><button id="prev" hidden aria-label="Hoja anterior">‹</button><span id="pg" hidden></span><button id="next" hidden aria-label="Hoja siguiente">›</button><button id="open" disabled>Abrir carpeta</button></div>
+<aside id="sheet" aria-label="Agregar carta"><header><b id="sheetT">Agregar carta</b><button id="sheetX" aria-label="Cerrar">✕</button></header><div id="sheetBody"></div></aside>
+<div id="toast"></div>
+<div class="bar"><button id="vDesk" class="on">Mesa</button><button id="vShelf">Biblioteca</button><button id="prev" hidden aria-label="Hoja anterior">‹</button><span id="pg" hidden></span><button id="next" hidden aria-label="Hoja siguiente">›</button><button id="addCard" hidden>+ Carta</button><button id="open" disabled>Abrir carpeta</button></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three'
@@ -517,7 +532,7 @@ const OPEN_C=V(BW/2-.02,DESK_Y+BT/2,-.4)
 const openG=new THREE.Group();openG.visible=false;scene.add(openG)
 const blankTex=tex(8,8,(g,w,h)=>{g.fillStyle='#191b20';g.fillRect(0,0,w,h)}),blankMask=tex(8,8,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h)},{color:false})
 const ringMat=M({color:'#c9ccd2',metalness:1,roughness:.22})
-let ob=null,turn=null,bd=null,insp=null,hiddenK=null
+let ob=null,turn=null,bd=null,insp=null
 const pageMap=new Map(),imgCache=new Map()
 function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
 function slotRect(j,hingeRight){const c=j%3,rw=j/3|0,tw=3*CW+2*GX,x0=(PW-tw)/2+(hingeRight?-14:14);return [x0+c*(CW+GX),26+rw*(CH+GY),CW,CH]}
@@ -544,7 +559,7 @@ function drawPage(P){
  for(let j=0;j<9;j++){
   const [x,y,w,h]=slotRect(j,hr),k=P.p*9+j,c=cards[k]
   g.fillStyle='#22262d';rr(g,x-6,y-6,w+12,h+12,9);g.fill()
-  if(c&&k!==hiddenK){
+  if(c&&!hidden.has(k)){
    const im=c.img&&cardImg(c.img,P)
    g.save();rr(g,x,y,w,h,10);g.clip()
    if(im)g.drawImage(im,x,y,w,h)
@@ -580,6 +595,10 @@ function setLeaf(i,th,lag=0){
  }
  p.needsUpdate=true;l.geo.computeVertexNormals();l.geo.computeBoundingSphere()
 }
+function makeLeaf(i){
+ const geo=new THREE.PlaneGeometry(1,1,NSEG,1),mk=side=>{const me=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({map:blankTex,iridescenceMap:blankMask,roughness:.55,clearcoat:.45,clearcoatRoughness:.38,iridescence:1,iridescenceIOR:1.7,iridescenceThicknessRange:[160,480],side}));me.castShadow=true;me.userData={i,side:side===THREE.BackSide?1:0};openG.add(me);ob.pick.push(me);return me}
+ return {geo,front:mk(THREE.FrontSide),back:mk(THREE.BackSide)}
+}
 function buildOpen(it){
  const db=it.b.db||{cards:{}},L=Math.max(1,Math.ceil((db.size||12)/2))
  openG.position.set(OPEN_C.x-BW/2,DESK_Y,OPEN_C.z);openG.quaternion.identity();openG.visible=true
@@ -590,10 +609,8 @@ function buildOpen(it){
  const cover=new THREE.Mesh(new THREE.BoxGeometry(BW,.004,BL),[backM,backM,coverM,backM,backM,backM]);cover.position.x=BW/2;cover.castShadow=cover.receiveShadow=true;pivot.add(cover)
  const rings=[-.1,0,.1].map(z=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.017,.0019,8,28,Math.PI),ringMat);t.position.set(0,.006,z);t.castShadow=true;openG.add(t);return t})
  const leaves=[],pick=[]
- for(let i=0;i<L;i++){
-  const geo=new THREE.PlaneGeometry(1,1,NSEG,1),mk=side=>{const me=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({map:blankTex,iridescenceMap:blankMask,roughness:.55,clearcoat:.45,clearcoatRoughness:.38,iridescence:1,iridescenceIOR:1.7,iridescenceThicknessRange:[160,480],side}));me.castShadow=true;me.userData={i,side:side===THREE.BackSide?1:0};openG.add(me);pick.push(me);return me}
-  leaves.push({geo,front:mk(THREE.FrontSide),back:mk(THREE.BackSide)})
- }
+ ob={pick}
+ for(let i=0;i<L;i++)leaves.push(makeLeaf(i))
  const hit=new THREE.Mesh(new THREE.BoxGeometry(2*BW+.03,.07,BL+.03),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.03;openG.add(hit)
  ob={it,db,L,f:0,leaves,pick,pivot,spine,rings,hit,t:0,state:'opening',col:{mesh:{position:V(openG.position.x,0,openG.position.z)},w:2*BW+.04,d:BL+.03,state:'static',vel:V()}}
  statics.push(ob.col)
@@ -613,6 +630,7 @@ function closeBinder(then){
  if(!ob)return
  afterClose=typeof then==='string'?then:null
  if(insp)closeInspect()
+ closeSheet()
  if(ob.state==='open')ob.state='closing'
 }
 function finishClose(){
@@ -626,7 +644,7 @@ function finishClose(){
 }
 function updateBar(){
  const o=!!ob;$('#vDesk').hidden=$('#vShelf').hidden=o;$('#prev').hidden=$('#next').hidden=$('#pg').hidden=!o
- $('#open').textContent=o?'Cerrar':'Abrir carpeta';$('#open').disabled=!o&&!deskBinder
+ $('#addCard').hidden=!o;$('#open').textContent=o?'Cerrar':'Abrir carpeta';$('#open').disabled=!o&&!deskBinder
 }
 $('#prev').onclick=()=>ob?.state==='open'&&startTurn(-1)
 $('#next').onclick=()=>ob?.state==='open'&&startTurn(1)
@@ -634,10 +652,10 @@ addEventListener('keydown',e=>{
  if(!ob)return
  if(e.key==='ArrowRight'&&ob.state==='open')startTurn(1)
  else if(e.key==='ArrowLeft'&&ob.state==='open')startTurn(-1)
- else if(e.key==='Escape')insp?closeInspect():closeBinder()
+ else if(e.key==='Escape')sheetOpen()?closeSheet():insp?closeInspect():closeBinder()
 })
 function startTurn(dir,fast){
- if(turn||insp)return false
+ if(turn||insp||sheetOpen())return false
  const i=dir>0?ob.f:ob.f-1
  if(i<0||i>=ob.L)return false
  turn={i,dir,th:dir>0?0:Math.PI,goal:dir>0?Math.PI:0,lag:dir,fast,drag:false}
@@ -666,23 +684,31 @@ function stepBook(dt){
 function pageScreenW(){const a=openG.localToWorld(V(0,0,0)).project(camera),b=openG.localToWorld(V(BW,0,0)).project(camera);return Math.max(60,Math.abs(b.x-a.x)/2*innerWidth)}
 function bookDown(e){
  if(ob.state!=='open')return true
- if(insp){closeInspect();return true}
+ if(sheetOpen()){closeSheet();return true}
+ if(insp){if(!insp.busy)closeInspect();return true}
  setRay(e.clientX,e.clientY);const h=ray.intersectObject(ob.hit,false)[0];if(!h)return false
  bd={id:e.pointerId,sx:e.clientX,lx:e.clientX,lt:performance.now(),vx:0,side:openG.worldToLocal(h.point.clone()).x<0?-1:1,moved:false,pw:pageScreenW(),y:e.clientY,x:e.clientX}
+ // mantener apretada una carta la levanta para cambiarla de bolsillo
+ const s=pickSlot(e.clientX,e.clientY)
+ if(s?.c)bd.timer=setTimeout(()=>{if(bd&&!bd.moved)lift(s)},280)
  return true
 }
 function bookMove(e){
+ bd.x=e.clientX;bd.y=e.clientY
+ if(bd.lifted)return
  const dx=e.clientX-bd.sx,now=performance.now()
  bd.vx=bd.vx*.6+.4*(e.clientX-bd.lx)/Math.max(1,now-bd.lt);bd.lx=e.clientX;bd.lt=now
- if(!bd.moved&&Math.abs(dx)<8)return
- if(!bd.moved){bd.moved=true;const dir=bd.side>0?1:-1;if(Math.sign(dx)===-dir&&startTurn(dir))turn.drag=true}
+ if(!bd.moved&&Math.hypot(dx,e.clientY-bd.y)<8&&Math.abs(dx)<8)return
+ if(!bd.moved){bd.moved=true;clearTimeout(bd.timer);const dir=bd.side>0?1:-1;if(Math.sign(dx)===-dir&&startTurn(dir))turn.drag=true}
  if(turn?.drag){const f=Math.min(1,Math.max(0,Math.abs(dx)/(bd.pw*1.7))),nt=turn.dir>0?f*Math.PI:Math.PI*(1-f);if(nt!==turn.th)turn.lag=Math.sign(nt-turn.th);turn.th=nt}
 }
 function bookUp(e){
- const d=bd;bd=null
+ const d=bd;bd=null;clearTimeout(d.timer)
+ if(d.lifted)return drop(d,e.clientX,e.clientY)
  if(!d.moved){
-  const hit=pickCard(e.clientX,e.clientY)
-  if(hit)return inspect(hit)
+  const s=pickSlot(e.clientX,e.clientY)
+  if(s?.c)return inspect(s)
+  if(s)return search(s.k)
   return startTurn(d.side>0?1:-1)
  }
  if(turn?.drag){
@@ -691,40 +717,128 @@ function bookUp(e){
   turn.goal=(p>.42||fling)===(turn.dir>0)?Math.PI:0
  }
 }
-function pickCard(x,y){
+// el bolsillo bajo el puntero, en las dos hojas que están arriba
+function pickSlot(x,y){
  if(!ob||ob.state!=='open'||turn)return null
  setRay(x,y);const h=ray.intersectObjects(ob.pick,false)[0];if(!h)return null
  const {i,side}=h.object.userData,p=2*i+side,X=(side?1-h.uv.x:h.uv.x)*PW,Y=(1-h.uv.y)*PH
- for(let j=0;j<9;j++){const [sx,sy,w,hh]=slotRect(j,p%2===1);if(X>=sx&&X<=sx+w&&Y>=sy&&Y<=sy+hh){const k=p*9+j,c=ob.db.cards?.[k];return c?{c,k,p,pt:h.point.clone()}:null}}
+ if(!(p===2*ob.f||p===2*ob.f-1))return null
+ for(let j=0;j<9;j++){const [sx,sy,w,hh]=slotRect(j,p%2===1);if(X>=sx-6&&X<=sx+w+6&&Y>=sy-6&&Y<=sy+hh+6){const k=p*9+j;return {c:ob.db.cards?.[k]||null,k,p,pt:h.point.clone()}}}
+ return null
+}
+const pickCard=(x,y)=>{const s=pickSlot(x,y);return s?.c?s:null}
+// centro de un bolsillo en el mundo, si su página está arriba
+function slotPoint(k){
+ const p=Math.floor(k/9),[x,y,w,h]=slotRect(k%9,p%2===1),X=(x+w/2)/PW,Z=-LH/2+(y+h/2)/PH*LH
+ if(p===2*ob.f)return openG.localToWorld(V(HX+X*LW,.008+(ob.L-1-ob.f)*GAP,Z))
+ if(p===2*ob.f-1)return openG.localToWorld(V(-(HX+(1-X)*LW),.008+(ob.f-1)*GAP,Z))
  return null
 }
 function bookHover(x,y){
- const h=ob?.state==='open'&&!insp?pickCard(x,y):null,tip=$('#tip')
- cv.style.cursor=h?'pointer':ob?.state==='open'?'grab':'default'
- if(h){tip.textContent=h.c.name+(h.c.foil?' · Foil':'');tip.style.left=x+'px';tip.style.top=y+'px';tip.style.opacity=1}else tip.style.opacity=0
+ const s=ob?.state==='open'&&!insp&&!sheetOpen()?pickSlot(x,y):null,tip=$('#tip')
+ cv.style.cursor=s?'pointer':ob?.state==='open'?'grab':'default'
+ if(s){tip.textContent=s.c?s.c.name+(s.c.foil?' · Foil':''):'Bolsillo vacío · tocá para agregar una carta';tip.style.left=x+'px';tip.style.top=y+'px';tip.style.opacity=1}else tip.style.opacity=0
 }
-// la carta sale del bolsillo y viene hacia vos; se inclina con el mouse y el foil brilla
+/* ---------------- cartas que se mueven: guardar, agregar, cambiar de bolsillo ---------------- */
+const hidden=new Set(),flyers=[]
+function saveCards(){
+ if(demo||!ob)return
+ try{const raw=JSON.parse(localStorage.getItem(LKEY)),b=raw?.list?.find(x=>x.id===ob.it.id);if(!b)return
+  b.db.cards=ob.db.cards;b.db.size=ob.db.size;b.db.demo=Object.values(ob.db.cards).some(c=>c.demo);localStorage.setItem(LKEY,JSON.stringify(raw))}catch{}
+}
+function redrawPages(...ps){for(const p of ps){const P=pageMap.get(p);if(P)drawPage(P)}}
 const roundMask=tex(126,176,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#fff';rr(g,0,0,w,h,7);g.fill()},{color:false})
 const cardGeo=new THREE.PlaneGeometry(.063,.088)
 // brillo holográfico del foil: un arcoíris y un destello que corren cuando inclinás la carta
 const foilMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uTilt:{value:new THREE.Vector2()},uMask:{value:roundMask}},
  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'varying vec2 vUv;uniform float uT;uniform vec2 uTilt;uniform sampler2D uMask;vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}void main(){float m=texture2D(uMask,vUv).r;float d=vUv.x*.8+vUv.y*1.2+uTilt.x*1.8-uTilt.y*1.3+uT*.02;vec3 c=hue(fract(d*1.3));float band=.5+.5*sin((vUv.x-vUv.y)*10.+uTilt.x*7.+uTilt.y*5.);float g=pow(max(0.,1.-abs(vUv.x+vUv.y-1.+uTilt.x*2.2-uTilt.y*1.6)*2.6),3.);gl_FragColor=vec4((c*(.1+.2*band)+vec3(g*.3))*m,1.);}'})
-function inspect({c,k,p,pt}){
- hiddenK=k;const P=pageMap.get(p);if(P)drawPage(P)
- const mat=new THREE.MeshPhysicalMaterial({color:'#fff',alphaMap:roundMask,alphaTest:.5,roughness:.32,clearcoat:.6,clearcoatRoughness:.12,iridescence:c.foil?1:0,iridescenceIOR:1.8,iridescenceThicknessRange:[200,700],side:THREE.DoubleSide})
+function cardMesh(c){
+ const mat=new THREE.MeshPhysicalMaterial({color:'#fff',alphaMap:roundMask,alphaTest:.5,roughness:.32,clearcoat:.6,clearcoatRoughness:.12,side:THREE.DoubleSide})
  const e=imgCache.get(c.img)
  if(e?.ok){const t=new THREE.Texture(e.im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.needsUpdate=true;mat.map=t}
- else texLoader.load(c.img,t=>{t.colorSpace=THREE.SRGBColorSpace;mat.map=t;mat.needsUpdate=true})
- const m=new THREE.Mesh(cardGeo,mat);m.castShadow=true
- if(c.foil){const f=new THREE.Mesh(cardGeo,foilMat);f.position.z=.0004;m.add(f)}
-m.position.copy(pt).add(V(0,.004,0));m.quaternion.setFromEuler(new THREE.Euler(-Math.PI/2,0,0));scene.add(m)
+ else if(c.img)texLoader.load(c.img,t=>{t.colorSpace=THREE.SRGBColorSpace;mat.map=t;mat.needsUpdate=true})
+ const m=new THREE.Mesh(cardGeo,mat);m.castShadow=true;setFoil(m,c.foil);scene.add(m);return m
+}
+function setFoil(m,on){const f=m.children[0];if(on&&!f){const o=new THREE.Mesh(cardGeo,foilMat);o.position.z=.0004;m.add(o)}else if(!on&&f)m.remove(f)}
+function dropMesh(m){scene.remove(m);m.material.map?.dispose();m.material.dispose()}
+const qFlat=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,0))
+function fly(m,to,toQ,dur,arc,done){flyers.push({m,from:m.position.clone(),fromQ:m.quaternion.clone(),to,toQ,dur,arc,t:0,done})}
+function stepFlyers(dt){
+ for(let i=flyers.length-1;i>=0;i--){const f=flyers[i];f.t=Math.min(1,f.t+dt/f.dur);const k=ease(f.t)
+  f.m.position.copy(f.from).lerp(f.to,k).add(V(0,Math.sin(Math.PI*k)*f.arc,0));f.m.quaternion.copy(f.fromQ).slerp(f.toQ,k)
+  if(f.t>=1){flyers.splice(i,1);f.done?.()}}
+}
+// levantar una carta y llevarla a otro bolsillo (o a otra hoja, apoyándola en el borde)
+function lift(s){
+ if(!bd||insp)return
+ bd.lifted={...s,m:cardMesh(s.c),edgeT:0}
+ hidden.add(s.k);redrawPages(s.p)
+ bd.lifted.m.position.copy(s.pt).add(V(0,.004,0));bd.lifted.m.quaternion.copy(qFlat)
+ cv.style.cursor='grabbing';$('#tip').style.opacity=0
+}
+function stepLifted(dt){
+ const L=bd?.lifted;if(!L)return
+ setRay(bd.x,bd.y);const p=planeAt(openG.position.y+.03)
+ if(p){L.m.position.lerp(p,1-Math.exp(-dt*16))
+  const lx=openG.worldToLocal(p.clone()).x
+  // apoyada en el borde de la carpeta, la hoja se pasa sola
+  if(Math.abs(lx)>BW*.9&&!turn){L.edgeT+=dt;if(L.edgeT>.55){L.edgeT=0;startTurn(lx>0?1:-1)}}else L.edgeT=0}
+ L.m.quaternion.slerp(qFlat.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.08,0,Math.sin(performance.now()/300)*.03))),1-Math.exp(-dt*10))
+}
+function drop(d,x,y){
+ const L=d.lifted,t=turn?null:pickSlot(x,y),cards=ob.db.cards
+ cv.style.cursor='grab'
+ if(t&&t.k!==L.k){
+  const other=cards[t.k];cards[t.k]=L.c;if(other)cards[L.k]=other;else delete cards[L.k]
+  saveCards();hidden.add(t.k);redrawPages(L.p,t.p)
+  fly(L.m,slotPoint(t.k)||t.pt,qFlat,.28,.015,()=>{dropMesh(L.m);hidden.delete(t.k);hidden.delete(L.k);redrawPages(L.p,t.p)})
+  return
+ }
+ // vuelve a su lugar (si su hoja sigue arriba)
+ const home=slotPoint(L.k)
+ if(home)fly(L.m,home,qFlat,.3,.02,()=>{dropMesh(L.m);hidden.delete(L.k);redrawPages(L.p)})
+ else{dropMesh(L.m);hidden.delete(L.k);redrawPages(L.p)}
+}
+/* ---------------- ver de cerca: precio, foil, quitar ---------------- */
+const shards=new Map
+function ckPrice(c){
+ if(!c.id)return Promise.resolve(null)
+ const k=c.id.slice(0,2)
+ if(!shards.has(k))shards.set(k,fetch('prices/'+k+'.json').then(r=>r.ok?r.json():{}).catch(()=>({})))
+ return shards.get(k).then(s=>s[c.id]?.[c.foil?'f':'n']||null)
+}
+function priceLine(c,el){el.textContent='Card Kingdom · buscando precio…';ckPrice(c).then(v=>{el.textContent=v?'Card Kingdom · US$ '+Number(v[0]).toFixed(2)+(v[1]>0?'':' · Agotada'):'Card Kingdom · sin precio para esta versión'})}
+function inspect({c,k,p,pt}){
+ hidden.add(k);redrawPages(p)
+ const m=cardMesh(c);m.position.copy(pt).add(V(0,.004,0));m.quaternion.copy(qFlat)
  insp={m,c,k,p,from:m.position.clone(),fromQ:m.quaternion.clone(),t:0,dir:1}
- const info=$('#cardInfo');info.innerHTML='';const b=document.createElement('b');b.textContent=c.name||'';info.append(b,document.createTextNode([c.set_name,c.collector_number&&'#'+c.collector_number,c.foil&&'Foil'].filter(Boolean).join(' · ')));info.classList.add('on')
+ infoPanel()
  $('#tip').style.opacity=0
+}
+function btn(text,fn,cls=''){const b=document.createElement('button');b.textContent=text;b.className=cls;b.onclick=e=>{e.stopPropagation();fn(b)};return b}
+function infoPanel(){
+ const {c,k}=insp,info=$('#cardInfo'),b=document.createElement('b'),s=document.createElement('small'),pr=document.createElement('small'),row=document.createElement('div')
+ b.textContent=c.name||'';s.textContent=[c.set_name,c.collector_number&&'#'+c.collector_number,'Página '+(Math.floor(k/9)+1)].filter(Boolean).join(' · ')
+ priceLine(c,pr);row.className='row'
+ const fin=c.finishes||[]
+ if(fin.includes('foil')&&fin.includes('nonfoil'))row.append(btn(c.foil?'Pasar a normal':'Pasar a foil',()=>{c.foil=!c.foil;setFoil(insp.m,c.foil);saveCards();infoPanel()}))
+ row.append(btn('Quitar de la carpeta',bt=>{if(!bt.dataset.sure){bt.dataset.sure=1;bt.textContent='¿Seguro? Tocá de nuevo';bt.classList.add('danger');return}removeInspected()},''))
+ info.replaceChildren(b,s,pr,row);info.classList.add('on')
+}
+function removeInspected(){
+ const i=insp;delete ob.db.cards[i.k];saveCards();$('#cardInfo').classList.remove('on')
+ i.busy=true
+ // se va volando fuera de la carpeta y desaparece
+ const side=V(1,0,0).applyQuaternion(camera.quaternion).multiplyScalar(.5),to=i.m.position.clone().add(side).add(V(0,.1,0))
+ fly(i.m,to,i.m.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,-1.2))),.45,.05,()=>{dropMesh(i.m);hidden.delete(i.k);redrawPages(i.p)})
+ insp=null
+ toast('Carta quitada')
 }
 function closeInspect(){if(insp)insp.dir=-1;$('#cardInfo').classList.remove('on')}
 function stepInspect(dt,t){
+ stepFlyers(dt);stepLifted(dt)
+ foilMat.uniforms.uTilt.value.set(mx,my);foilMat.uniforms.uT.value=t
  if(!insp)return
  insp.t=Math.max(0,Math.min(1,insp.t+dt/.55*insp.dir))
  const k=ease(insp.t),fwd=V(0,0,-1).applyQuaternion(camera.quaternion),up=V(0,1,0).applyQuaternion(camera.quaternion)
@@ -732,9 +846,90 @@ function stepInspect(dt,t){
  const tq=camera.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(my*.7+Math.sin(t*.8)*.02,mx*.9+Math.sin(t*.6)*.03,0)))
  insp.m.position.copy(insp.from).lerp(to,k).add(V(0,Math.sin(Math.PI*k)*.05,0))
  insp.m.quaternion.copy(insp.fromQ).slerp(tq,k)
- foilMat.uniforms.uTilt.value.set(mx,my);foilMat.uniforms.uT.value=t
- if(insp.dir<0&&insp.t<=0){scene.remove(insp.m);insp.m.material.map?.dispose();insp.m.material.dispose();const p=insp.p;insp=null;hiddenK=null;const P=pageMap.get(p);if(P)drawPage(P)}
+ if(insp.dir<0&&insp.t<=0){dropMesh(insp.m);const {p,k:kk}=insp;insp=null;hidden.delete(kk);redrawPages(p)}
 }
+/* ---------------- buscar en Scryfall y agregar a un bolsillo ---------------- */
+const sheet=$('#sheet')
+const sheetOpen=()=>sheet.classList.contains('on')
+function closeSheet(){sheet.classList.remove('on');seq++}
+$('#sheetX').onclick=closeSheet
+let seq=0
+function firstEmpty(){
+ const n=ob.L*18,start=Math.max(0,(2*ob.f-1))*9
+ for(let i=0;i<n;i++){const k=(start+i)%n;if(!ob.db.cards[k])return k}
+ return null
+}
+$('#addCard').onclick=()=>{
+ if(!ob||ob.state!=='open')return
+ let k=firstEmpty()
+ if(k==null){addLeaf();k=firstEmpty()}
+ search(k)
+}
+function search(k,initial=''){
+ if(insp)closeInspect()
+ const body=$('#sheetBody');sheet.classList.add('on');$('#tip').style.opacity=0
+ $('#sheetT').textContent='Agregar carta'
+ const input=document.createElement('input'),status=document.createElement('p'),list=document.createElement('div')
+ input.type='search';input.placeholder='Buscar por nombre en Scryfall';input.maxLength=120;input.value=initial;list.className='list'
+ body.replaceChildren(input,status,list);setTimeout(()=>input.focus(),50)
+ let delay
+ const run=()=>{
+  clearTimeout(delay);const token=++seq,q=input.value.trim();list.replaceChildren()
+  status.textContent=q?'Buscando…':'Página '+(Math.floor(k/9)+1)+' · Bolsillo '+(k%9+1)
+  if(!q)return
+  const load=async url=>{
+   try{
+    const res=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(18000)})
+    if(token!==seq)return
+    if(res.status===404){status.textContent='Sin resultados. Probá con otro nombre.';return}
+    if(!res.ok)throw Error()
+    const data=await res.json();if(token!==seq)return
+    status.textContent='Elegí una edición · '+data.total_cards+' resultados'
+    for(const c of data.data){
+     const face=c.image_uris||c.card_faces?.[0]?.image_uris;if(!face)continue
+     const {id,name,set,set_name,collector_number,finishes}=c
+     const card={id,name,set,set_name,collector_number,finishes,type:c.type_line||c.card_faces?.[0]?.type_line||'',img:face.normal,foil:!finishes.includes('nonfoil')&&finishes.includes('foil')}
+     const b=btn('',()=>detail(card,k,q),'res'),im=new Image(),span=document.createElement('span'),s=document.createElement('small')
+     im.loading='lazy';im.src=face.small;im.alt='';span.textContent=name;s.textContent=set_name+' · '+set.toUpperCase()+' #'+collector_number;span.append(s);b.append(im,span);list.append(b)
+    }
+    if(data.has_more){const b=btn('Ver más',()=>{b.remove();load(data.next_page)},'more');list.append(b)}
+   }catch{if(token===seq)status.textContent='Scryfall no respondió. Revisá la conexión y volvé a buscar.'}
+  }
+  delay=setTimeout(()=>load('https://api.scryfall.com/cards/search?unique=prints&order=released&q='+encodeURIComponent('game:paper name:"'+q.replaceAll('"','')+'"')),410)
+ }
+ input.oninput=run;input.onkeydown=e=>e.stopPropagation();run()
+}
+function detail(card,k,q){
+ const c={...card},body=$('#sheetBody');$('#sheetT').textContent=c.name
+ const im=new Image(),s=document.createElement('p'),row=document.createElement('div'),pr=document.createElement('p'),act=document.createElement('div')
+ im.src=c.img;im.className='big';im.alt=c.name;s.textContent=c.set_name+' · '+c.set.toUpperCase()+' #'+c.collector_number;row.className=act.className='row'
+ const finish=()=>{row.replaceChildren();for(const f of ['nonfoil','foil'])if(c.finishes.includes(f))row.append(btn(f==='foil'?'Foil':'Normal',()=>{c.foil=f==='foil';finish()},c.foil===(f==='foil')?'on':''));priceLine(c,pr)}
+ finish()
+ act.append(btn('Volver',()=>search(k,q)),btn('Poner en la página '+(Math.floor(k/9)+1),()=>place(c,k),'green'))
+ body.replaceChildren(im,s,row,pr,act)
+}
+// la carta nueva baja desde tus manos y entra al bolsillo; si la página no está arriba, se pasan las hojas
+function place(c,k){
+ closeSheet()
+ ob.db.cards[k]=c;saveCards();hidden.add(k)
+ const p=Math.floor(k/9);goTo(p,()=>{
+  const m=cardMesh(c),fwd=V(0,0,-1).applyQuaternion(camera.quaternion)
+  m.position.copy(camera.position).add(fwd.multiplyScalar(.2)).add(V(0,-.03,0));m.quaternion.copy(camera.quaternion)
+  redrawPages(p)
+  fly(m,slotPoint(k)||openG.position.clone(),qFlat,.75,.04,()=>{dropMesh(m);hidden.delete(k);redrawPages(p);shake=.15})
+ })
+ toast('Carta agregada')
+}
+function goTo(p,done){
+ const want=p%2?(p+1)/2:p/2
+ const step=()=>{if(!ob)return;if(turn)return setTimeout(step,60);if(ob.f===want)return done();startTurn(ob.f<want?1:-1,Math.abs(ob.f-want)>1);setTimeout(step,60)}
+ step()
+}
+function addLeaf(){
+ const i=ob.L;ob.L++;ob.db.size=2*ob.L;ob.leaves.push(makeLeaf(i))
+ ob.leaves.forEach((l,j)=>setLeaf(j,j<ob.f?Math.PI:0));refreshPages();saveCards()
+}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el.t);el.t=setTimeout(()=>el.classList.remove('on'),1600)}
 
 /* ---------------- bucle ---------------- */
 function frame(){
