@@ -11,13 +11,18 @@ canvas{display:block;touch-action:none;outline:none}
 #top a{font:13px "Trebuchet MS",sans-serif;color:#fff8e8;background:#0005;padding:6px 11px;border-radius:12px;text-decoration:none}
 #hint{position:fixed;left:50%;top:16px;transform:translateX(-50%);color:#fff8e8;background:#000a;padding:9px 15px;border-radius:14px;font-size:13px;transition:opacity 1.2s;pointer-events:none;text-align:center;max-width:86vw}
 #tip{position:fixed;pointer-events:none;background:#fff9ed;color:#2c2a22;padding:5px 10px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;box-shadow:0 4px 12px #0005;transform:translate(14px,14px)}
+.bar span{align-self:center;padding:0 8px;font-size:13px;color:#5b5a52;white-space:nowrap}
+.bar [hidden]{display:none}
+#cardInfo{position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);transform:translate(-50%,10px);background:#fff9edf2;color:#2c2a22;padding:9px 16px;border-radius:14px;font-size:14px;text-align:center;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 6px 18px #0006;max-width:86vw}
+#cardInfo.on{opacity:1;transform:translate(-50%,0)}#cardInfo b{font:600 16px Georgia,serif;display:block}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#1b120b;color:#f3e3c6;font:18px Georgia,serif;transition:opacity .8s}
 </style>
 <div id="load">Armando el cuarto…</div>
 <div id="top">Folio <a id="classic" href="./">Vista clásica</a></div>
 <div id="hint">Arrastrá para mirar · Rueda o pellizco para acercarte · Agarrá las cosas de la mesa</div>
 <div id="tip"></div>
-<div class="bar"><button id="vDesk" class="on">Mesa</button><button id="vShelf">Biblioteca</button><button id="open" disabled>Abrir carpeta</button></div>
+<div id="cardInfo"></div>
+<div class="bar"><button id="vDesk" class="on">Mesa</button><button id="vShelf">Biblioteca</button><button id="prev" hidden aria-label="Hoja anterior">‹</button><span id="pg" hidden></span><button id="next" hidden aria-label="Hoja siguiente">›</button><button id="open" disabled>Abrir carpeta</button></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three'
@@ -95,7 +100,7 @@ const skyTex=tex(256,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.a
  g.fillStyle='#6d7f6a';g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=16)g.lineTo(x,h-60-Math.sin(x/30)*12-rnd()*16);g.lineTo(w,h);g.fill()})
 
 // carpetas: tapa de cuero con el maná en relieve, lomo con etiqueta
-const leather=(hue,l=30)=>`hsl(${176+hue} 52% ${l}%)`
+const leather=(hue,l=30)=>`hsl(${176+hue}, 52%, ${l}%)`
 const mana=new Path2D(MANA_PATH)
 function coverTex(b,bump=false){
  return tex(540,620,(g,w,h)=>{
@@ -304,12 +309,18 @@ const poses={
 }
 let view='desk',lean=0,leanGoal=0,look={yaw:0,pitch:0},mx=0,my=0,shake=0
 const cam={p:poses.desk.p.clone(),yaw:0,pitch:-34}
-function setView(v){view=v;look.yaw=look.pitch=0;$('#vDesk').classList.toggle('on',v==='desk');$('#vShelf').classList.toggle('on',v==='shelf')}
+function setView(v){if(ob&&v!=='open')return closeBinder(v);view=v;look.yaw=look.pitch=0;$('#vDesk').classList.toggle('on',v==='desk');$('#vShelf').classList.toggle('on',v==='shelf')}
 $('#vDesk').onclick=()=>setView('desk');$('#vShelf').onclick=()=>setView('shelf')
 function updateCamera(dt,t){
- const a=view==='shelf'?poses.shelf:null
- const tp=a?a.p.clone():poses.desk.p.clone().lerp(poses.lean.p,lean)
- const ty=(a?a.yaw:0)+look.yaw-mx*5,tpi=(a?a.pitch:poses.desk.pitch+(poses.lean.pitch-poses.desk.pitch)*lean)+look.pitch-my*3.5
+ let tp,ty,tpi
+ if(view==='open'&&ob){// inclinado sobre la carpeta abierta: la distancia justa para que entren las dos hojas
+  const vf=camera.fov*DEG,hf=2*Math.atan(Math.tan(vf/2)*camera.aspect),d=Math.max(.35/Math.tan(hf/2),.2/Math.tan(vf/2))
+  tp=openG.position.clone().add(V(0,Math.sin(62*DEG)*d,Math.cos(62*DEG)*d));ty=-mx*2;tpi=-62-my*1.5
+ }else{
+  const a=view==='shelf'?poses.shelf:null
+  tp=a?a.p.clone():poses.desk.p.clone().lerp(poses.lean.p,lean)
+  ty=(a?a.yaw:0)+look.yaw-mx*5;tpi=(a?a.pitch:poses.desk.pitch+(poses.lean.pitch-poses.desk.pitch)*lean)+look.pitch-my*3.5
+ }
  const k=1-Math.exp(-dt*4.2)
  cam.p.lerp(tp,k);cam.yaw+=(ty-cam.yaw)*k;cam.pitch+=(tpi-cam.pitch)*k
  // respiración y golpe
@@ -329,12 +340,14 @@ cv.addEventListener('pointerdown',e=>{
  if(e.button!==0&&e.pointerType==='mouse')return
  cv.setPointerCapture(e.pointerId)
  if(down&&e.pointerType==='touch'){pinch={id:e.pointerId,d0:Math.hypot(e.clientX-down.x,e.clientY-down.y),l0:leanGoal,x:e.clientX,y:e.clientY};return}
+ if(ob&&bookDown(e)){hideHint();return}
  const it=hitItem(e.clientX,e.clientY)
  down={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,it,moved:false,yaw:look.yaw,pitch:look.pitch,t:performance.now()}
  hideHint()
 })
 cv.addEventListener('pointermove',e=>{
  if(e.pointerType==='mouse'){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5}
+ if(bd&&e.pointerId===bd.id){bookMove(e);return}
  if(pinch&&e.pointerId===pinch.id){pinch.x=e.clientX;pinch.y=e.clientY}
  if(pinch&&down){const d=Math.hypot(pinch.x-down.x,pinch.y-down.y);leanGoal=Math.max(0,Math.min(1,pinch.l0+(d-pinch.d0)/250));if(view!=='desk')setView('desk')}
  if(!down||e.pointerId!==down.id){if(!down)hoverAt(e.clientX,e.clientY);return}
@@ -346,6 +359,7 @@ cv.addEventListener('pointermove',e=>{
   look.yaw=Math.max(-80,Math.min(80,down.yaw+(down.x-down.sx)*.16));look.pitch=Math.max(-35,Math.min(40,down.pitch+(down.y-down.sy)*.12))}
 })
 function up(e){
+ if(bd&&e.pointerId===bd.id){bookUp(e);return}
  if(pinch&&e.pointerId===pinch.id){pinch=null;return}
  if(!down||e.pointerId!==down.id)return
  const d=down;down=null;pinch=null
@@ -358,6 +372,7 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)
 cv.addEventListener('wheel',e=>{e.preventDefault();if(view!=='desk')setView('desk');leanGoal=Math.max(0,Math.min(1,leanGoal-e.deltaY*.0012));hideHint()},{passive:false})
 cv.addEventListener('dblclick',e=>{if(!hitItem(e.clientX,e.clientY)){look.yaw=look.pitch=0}})
 function hoverAt(x,y){
+ if(ob){bookHover(x,y);return}
  const it=hitItem(x,y)
  if(hover&&hover!==it)hover.outT=0
  hover=it
@@ -368,7 +383,7 @@ function hoverAt(x,y){
 }
 let hintT=setTimeout(hideHint,9000)
 function hideHint(){clearTimeout(hintT);$('#hint').style.opacity=0}
-const busy=it=>it.state==='anim'
+const busy=it=>it.state==='anim'||it.state==='book'
 
 /* ---------------- agarrar, soltar, guardar ---------------- */
 function grab(it){
@@ -391,7 +406,7 @@ function release(){
 }
 function tap(it,dbl){
  $('#tip').style.opacity=0
- if(busy(it))return
+ if(busy(it)||(ob&&it.kind==='binder'))return
  if(it.kind==='binder'&&it.state==='shelf')return takeOut(it)
  if(it.kind==='binder'&&it===deskBinder&&dbl)return openBinder()
  // un toquecito: la cosa salta apenas
@@ -426,12 +441,7 @@ function storeIn(it){
  if(deskBinder===it){deskBinder=null;$('#open').disabled=true}
  animate(it,1.0,t=>s.clone().lerp(slot,1-Math.pow(1-t,3)),t=>q0.clone().slerp(qStand,ease(Math.min(1,t*1.6))),()=>{it.state='shelf';shake=.6;persist()})
 }
-function openBinder(){
- if(!deskBinder)return
- persist()
- location.href=$('#classic').href
-}
-$('#open').onclick=openBinder
+$('#open').onclick=()=>ob?closeBinder():openBinder()
 $('#classic').href=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'folio.html':'./'
 
 /* ---------------- física de la mesa ---------------- */
@@ -500,17 +510,243 @@ function life(dt,t){
  shake*=Math.exp(-dt*9);if(shake<.01)shake=0
 }
 
+/* ---------------- la carpeta abierta: hojas con bolsillos que se doblan al pasarlas ---------------- */
+const LW=BW-.014,LH=BL-.018,HX=.007,NSEG=22,GAP=.0011
+const PW=720,PH=Math.round(PW*LH/LW),CH=Math.floor((PH-2*26-2*12)/3),CW=Math.round(CH*63/88),GX=12,GY=12
+const OPEN_C=V(BW/2-.02,DESK_Y+BT/2,-.4)
+const openG=new THREE.Group();openG.visible=false;scene.add(openG)
+const blankTex=tex(8,8,(g,w,h)=>{g.fillStyle='#191b20';g.fillRect(0,0,w,h)}),blankMask=tex(8,8,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h)},{color:false})
+const ringMat=M({color:'#c9ccd2',metalness:1,roughness:.22})
+let ob=null,turn=null,bd=null,insp=null,hiddenK=null
+const pageMap=new Map(),imgCache=new Map()
+function rr(g,x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
+function slotRect(j,hingeRight){const c=j%3,rw=j/3|0,tw=3*CW+2*GX,x0=(PW-tw)/2+(hingeRight?-14:14);return [x0+c*(CW+GX),26+rw*(CH+GY),CW,CH]}
+function cardImg(url,P){
+ let e=imgCache.get(url)
+ if(!e){e={im:new Image(),ok:false,wait:new Set()};imgCache.set(url,e);e.im.crossOrigin='anonymous';e.im.onload=()=>{e.ok=true;e.wait.forEach(p=>pageMap.get(p)&&drawPage(pageMap.get(p)));e.wait.clear()};e.im.src=url}
+ if(!e.ok)e.wait.add(P.p)
+ return e.ok?e.im:null
+}
+function getPage(p){
+ let P=pageMap.get(p);if(P)return P
+ const c=document.createElement('canvas'),m=document.createElement('canvas');c.width=m.width=PW;c.height=m.height=PH
+ P={p,g:c.getContext('2d'),m:m.getContext('2d'),tex:new THREE.CanvasTexture(c),mtex:new THREE.CanvasTexture(m)}
+ P.tex.colorSpace=THREE.SRGBColorSpace;P.tex.anisotropy=P.mtex.anisotropy=renderer.capabilities.getMaxAnisotropy()
+ if(p%2){for(const t of [P.tex,P.mtex]){t.wrapS=THREE.RepeatWrapping;t.repeat.x=-1;t.offset.x=1}}
+ pageMap.set(p,P);drawPage(P);return P
+}
+function drawPage(P){
+ const g=P.g,m=P.m,hr=P.p%2===1,cards=ob?.db?.cards||{}
+ g.fillStyle='#191b20';g.fillRect(0,0,PW,PH)
+ for(let i=0;i<500;i++){g.fillStyle=Math.random()<.5?'#ffffff07':'#00000012';g.fillRect(Math.random()*PW,Math.random()*PH,2,2)}
+ g.fillStyle='#0b0c0f';const hx=hr?PW-20:20;for(const z of [.17,.5,.83]){g.beginPath();g.arc(hx,PH*z,9,0,7);g.fill();g.strokeStyle='#ffffff18';g.lineWidth=2;g.stroke()}
+ m.fillStyle='#000';m.fillRect(0,0,PW,PH)
+ for(let j=0;j<9;j++){
+  const [x,y,w,h]=slotRect(j,hr),k=P.p*9+j,c=cards[k]
+  g.fillStyle='#22262d';rr(g,x-6,y-6,w+12,h+12,9);g.fill()
+  if(c&&k!==hiddenK){
+   const im=c.img&&cardImg(c.img,P)
+   g.save();rr(g,x,y,w,h,10);g.clip()
+   if(im)g.drawImage(im,x,y,w,h)
+   else{g.fillStyle='#3a3f48';g.fillRect(x,y,w,h);g.fillStyle='#d6d9df';g.font='600 19px "Trebuchet MS"';g.textAlign='center';g.fillText((c.name||'').slice(0,17),x+w/2,y+h/2)}
+   g.restore()
+   if(c.foil){m.fillStyle='#fff';rr(m,x,y,w,h,10);m.fill()
+    g.save();rr(g,x,y,w,h,10);g.clip();g.globalCompositeOperation='screen';g.globalAlpha=.3
+    const hg=g.createLinearGradient(x,y+h,x+w,y);['#ff5a7a','#ffd84a','#5effa0','#4ad8ff','#a46bff','#ff5a7a'].forEach((col,i,a)=>hg.addColorStop(i/(a.length-1),col));g.fillStyle=hg;g.fillRect(x,y,w,h);g.restore()}
+  }
+  // el plástico del bolsillo: borde, abertura arriba y un reflejo
+  g.strokeStyle='#ffffff26';g.lineWidth=2;rr(g,x-6,y-6,w+12,h+12,9);g.stroke()
+  g.fillStyle='#ffffff14';g.fillRect(x-6,y-6,w+12,9)
+  const sh=g.createLinearGradient(x,y,x+w,y+h);sh.addColorStop(0,'#ffffff12');sh.addColorStop(.4,'#ffffff00');sh.addColorStop(1,'#ffffff08');g.fillStyle=sh;g.fillRect(x-6,y-6,w+12,h+12)
+ }
+ P.tex.needsUpdate=P.mtex.needsUpdate=true
+}
+function refreshPages(){
+ if(!ob)return
+ const lo=2*ob.f-3,hi=2*ob.f+4
+ for(const [p,P] of pageMap)if(p<lo||p>hi){P.tex.dispose();P.mtex.dispose();pageMap.delete(p)}
+ ob.leaves.forEach((l,i)=>[[l.front,2*i],[l.back,2*i+1]].forEach(([me,p])=>{const P=p>=lo&&p<=hi?getPage(p):null;me.material.map=P?P.tex:blankTex;me.material.iridescenceMap=P?P.mtex:blankMask}))
+ const n=2*ob.L,f=ob.f;$('#pg').textContent=f===0?'Página 1 de '+n:f===ob.L?'Página '+n+' de '+n:'Páginas '+2*f+'–'+(2*f+1)+' de '+n
+ $('#prev').disabled=f===0;$('#next').disabled=f===ob.L
+}
+function setLeaf(i,th,lag=0){
+ const l=ob.leaves[i],p=l.geo.attributes.position
+ const yR=.007+(ob.L-1-i)*GAP,yL=.007+i*GAP,y0=yR+(yL-yR)*(th/Math.PI)
+ const lead=lag*.65*Math.sin(th),a0=th-lead,ds=LW/NSEG
+ let x=HX*Math.cos(a0),y=y0+HX*Math.sin(a0)
+ for(let k=0;k<=NSEG;k++){
+  p.setXYZ(k,x,y,-LH/2);p.setXYZ(NSEG+1+k,x,y,LH/2)
+  const a=a0+lead*Math.pow((k+.5)/NSEG,1.6);x+=ds*Math.cos(a);y+=ds*Math.sin(a)
+ }
+ p.needsUpdate=true;l.geo.computeVertexNormals();l.geo.computeBoundingSphere()
+}
+function buildOpen(it){
+ const db=it.b.db||{cards:{}},L=Math.max(1,Math.ceil((db.size||12)/2))
+ openG.position.set(OPEN_C.x-BW/2,DESK_Y,OPEN_C.z);openG.quaternion.identity();openG.visible=true
+ const [,spM,coverM,backM]=it.mesh.material,add=(me,x,y,z)=>{me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;openG.add(me);return me}
+ add(new THREE.Mesh(new THREE.BoxGeometry(BW,.004,BL),backM),BW/2,.002,0)
+ const spine=add(new THREE.Mesh(new THREE.BoxGeometry(.004,BT,BL),[backM,spM,backM,backM,backM,backM]),-.002,BT/2,0)
+ const pivot=new THREE.Group();pivot.position.y=BT-.002;openG.add(pivot)
+ const cover=new THREE.Mesh(new THREE.BoxGeometry(BW,.004,BL),[backM,backM,coverM,backM,backM,backM]);cover.position.x=BW/2;cover.castShadow=cover.receiveShadow=true;pivot.add(cover)
+ const rings=[-.1,0,.1].map(z=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.017,.0019,8,28,Math.PI),ringMat);t.position.set(0,.006,z);t.castShadow=true;openG.add(t);return t})
+ const leaves=[],pick=[]
+ for(let i=0;i<L;i++){
+  const geo=new THREE.PlaneGeometry(1,1,NSEG,1),mk=side=>{const me=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({map:blankTex,iridescenceMap:blankMask,roughness:.55,clearcoat:.45,clearcoatRoughness:.38,iridescence:1,iridescenceIOR:1.7,iridescenceThicknessRange:[160,480],side}));me.castShadow=true;me.userData={i,side:side===THREE.BackSide?1:0};openG.add(me);pick.push(me);return me}
+  leaves.push({geo,front:mk(THREE.FrontSide),back:mk(THREE.BackSide)})
+ }
+ const hit=new THREE.Mesh(new THREE.BoxGeometry(2*BW+.03,.07,BL+.03),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.03;openG.add(hit)
+ ob={it,db,L,f:0,leaves,pick,pivot,spine,rings,hit,t:0,state:'opening',col:{mesh:{position:V(openG.position.x,0,openG.position.z)},w:2*BW+.04,d:BL+.03,state:'static',vel:V()}}
+ statics.push(ob.col)
+ for(let i=0;i<L;i++)setLeaf(i,0)
+ refreshPages()
+}
+function openBinder(){
+ if(!deskBinder||ob||busy(deskBinder))return
+ const it=deskBinder,s=it.mesh.position.clone(),q0=it.mesh.quaternion.clone(),q1=qLying(0)
+ // primero la acomodás derecha en el centro de la mesa
+ animate(it,.5,t=>s.clone().lerp(OPEN_C,ease(t)).add(V(0,Math.sin(Math.PI*t)*.025,0)),t=>q0.clone().slerp(q1,ease(t)),()=>{
+  it.state='book';it.yaw=0;it.mesh.visible=false;buildOpen(it);view='open';$('#vDesk').classList.remove('on');$('#vShelf').classList.remove('on');updateBar()})
+ $('#tip').style.opacity=0
+}
+let afterClose=null
+function closeBinder(then){
+ if(!ob)return
+ afterClose=typeof then==='string'?then:null
+ if(insp)closeInspect()
+ if(ob.state==='open')ob.state='closing'
+}
+function finishClose(){
+ const it=ob.it
+ openG.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(!Array.isArray(o.material)&&o.material!==ringMat&&o.material.isMeshPhysicalMaterial)o.material.dispose()}})
+ openG.clear();openG.visible=false
+ for(const P of pageMap.values()){P.tex.dispose();P.mtex.dispose()}pageMap.clear()
+ statics.splice(statics.indexOf(ob.col),1)
+ it.mesh.visible=true;it.mesh.position.copy(OPEN_C);it.mesh.quaternion.copy(qLying(0));it.state='desk';it.vel.set(0,-.4,0);shake=.4
+ ob=null;turn=null;view='desk';setView(afterClose||'desk');updateBar()
+}
+function updateBar(){
+ const o=!!ob;$('#vDesk').hidden=$('#vShelf').hidden=o;$('#prev').hidden=$('#next').hidden=$('#pg').hidden=!o
+ $('#open').textContent=o?'Cerrar':'Abrir carpeta';$('#open').disabled=!o&&!deskBinder
+}
+$('#prev').onclick=()=>ob?.state==='open'&&startTurn(-1)
+$('#next').onclick=()=>ob?.state==='open'&&startTurn(1)
+addEventListener('keydown',e=>{
+ if(!ob)return
+ if(e.key==='ArrowRight'&&ob.state==='open')startTurn(1)
+ else if(e.key==='ArrowLeft'&&ob.state==='open')startTurn(-1)
+ else if(e.key==='Escape')insp?closeInspect():closeBinder()
+})
+function startTurn(dir,fast){
+ if(turn||insp)return false
+ const i=dir>0?ob.f:ob.f-1
+ if(i<0||i>=ob.L)return false
+ turn={i,dir,th:dir>0?0:Math.PI,goal:dir>0?Math.PI:0,lag:dir,fast,drag:false}
+ return true
+}
+function stepBook(dt){
+ if(!ob)return
+ if(ob.state==='opening'){ob.t=Math.min(1,ob.t+dt/1.05);if(ob.t>=1)ob.state='open'}
+ if(ob.state==='closing'&&!turn){if(ob.f>0)startTurn(-1,true);else{ob.t=Math.max(0,ob.t-dt/.8);if(ob.t<=0)return finishClose()}}
+ const e=ease(ob.t),h=BT-.002+(.004-(BT-.002))*e
+ ob.pivot.rotation.z=Math.PI*e;ob.pivot.position.y=h
+ ob.spine.scale.y=Math.max(.04,h/BT);ob.spine.position.y=h/2
+ ob.rings.forEach(r=>{r.visible=ob.t>.12;r.scale.setScalar(.3+.7*e)})
+ if(turn){
+  if(!turn.drag){
+   const d=turn.goal-turn.th,sp=turn.fast?18:6.5
+   let nt=turn.th+d*(1-Math.exp(-dt*sp))+Math.sign(d)*dt*(turn.fast?4:1.1)
+   if(Math.abs(turn.goal-nt)<.006||Math.sign(turn.goal-nt)!==Math.sign(d))nt=turn.goal
+   if(d)turn.lag=Math.sign(d);turn.th=nt
+  }
+  setLeaf(turn.i,turn.th,turn.lag)
+  if(!turn.drag&&turn.th===turn.goal){setLeaf(turn.i,turn.goal,0);ob.f=turn.goal===Math.PI?turn.i+1:turn.i;turn=null;refreshPages()}
+ }
+}
+// arrastrar las hojas con el dedo, tocar una carta para verla de cerca
+function pageScreenW(){const a=openG.localToWorld(V(0,0,0)).project(camera),b=openG.localToWorld(V(BW,0,0)).project(camera);return Math.max(60,Math.abs(b.x-a.x)/2*innerWidth)}
+function bookDown(e){
+ if(ob.state!=='open')return true
+ if(insp){closeInspect();return true}
+ setRay(e.clientX,e.clientY);const h=ray.intersectObject(ob.hit,false)[0];if(!h)return false
+ bd={id:e.pointerId,sx:e.clientX,lx:e.clientX,lt:performance.now(),vx:0,side:openG.worldToLocal(h.point.clone()).x<0?-1:1,moved:false,pw:pageScreenW(),y:e.clientY,x:e.clientX}
+ return true
+}
+function bookMove(e){
+ const dx=e.clientX-bd.sx,now=performance.now()
+ bd.vx=bd.vx*.6+.4*(e.clientX-bd.lx)/Math.max(1,now-bd.lt);bd.lx=e.clientX;bd.lt=now
+ if(!bd.moved&&Math.abs(dx)<8)return
+ if(!bd.moved){bd.moved=true;const dir=bd.side>0?1:-1;if(Math.sign(dx)===-dir&&startTurn(dir))turn.drag=true}
+ if(turn?.drag){const f=Math.min(1,Math.max(0,Math.abs(dx)/(bd.pw*1.7))),nt=turn.dir>0?f*Math.PI:Math.PI*(1-f);if(nt!==turn.th)turn.lag=Math.sign(nt-turn.th);turn.th=nt}
+}
+function bookUp(e){
+ const d=bd;bd=null
+ if(!d.moved){
+  const hit=pickCard(e.clientX,e.clientY)
+  if(hit)return inspect(hit)
+  return startTurn(d.side>0?1:-1)
+ }
+ if(turn?.drag){
+  turn.drag=false
+  const p=turn.dir>0?turn.th/Math.PI:1-turn.th/Math.PI,fling=turn.dir>0?d.vx<-.45:d.vx>.45
+  turn.goal=(p>.42||fling)===(turn.dir>0)?Math.PI:0
+ }
+}
+function pickCard(x,y){
+ if(!ob||ob.state!=='open'||turn)return null
+ setRay(x,y);const h=ray.intersectObjects(ob.pick,false)[0];if(!h)return null
+ const {i,side}=h.object.userData,p=2*i+side,X=(side?1-h.uv.x:h.uv.x)*PW,Y=(1-h.uv.y)*PH
+ for(let j=0;j<9;j++){const [sx,sy,w,hh]=slotRect(j,p%2===1);if(X>=sx&&X<=sx+w&&Y>=sy&&Y<=sy+hh){const k=p*9+j,c=ob.db.cards?.[k];return c?{c,k,p,pt:h.point.clone()}:null}}
+ return null
+}
+function bookHover(x,y){
+ const h=ob?.state==='open'&&!insp?pickCard(x,y):null,tip=$('#tip')
+ cv.style.cursor=h?'pointer':ob?.state==='open'?'grab':'default'
+ if(h){tip.textContent=h.c.name+(h.c.foil?' · Foil':'');tip.style.left=x+'px';tip.style.top=y+'px';tip.style.opacity=1}else tip.style.opacity=0
+}
+// la carta sale del bolsillo y viene hacia vos; se inclina con el mouse y el foil brilla
+const roundMask=tex(126,176,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#fff';rr(g,0,0,w,h,7);g.fill()},{color:false})
+const cardGeo=new THREE.PlaneGeometry(.063,.088)
+// brillo holográfico del foil: un arcoíris y un destello que corren cuando inclinás la carta
+const foilMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uTilt:{value:new THREE.Vector2()},uMask:{value:roundMask}},
+ vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec2 vUv;uniform float uT;uniform vec2 uTilt;uniform sampler2D uMask;vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}void main(){float m=texture2D(uMask,vUv).r;float d=vUv.x*.8+vUv.y*1.2+uTilt.x*1.8-uTilt.y*1.3+uT*.02;vec3 c=hue(fract(d*1.3));float band=.5+.5*sin((vUv.x-vUv.y)*10.+uTilt.x*7.+uTilt.y*5.);float g=pow(max(0.,1.-abs(vUv.x+vUv.y-1.+uTilt.x*2.2-uTilt.y*1.6)*2.6),3.);gl_FragColor=vec4((c*(.1+.2*band)+vec3(g*.3))*m,1.);}'})
+function inspect({c,k,p,pt}){
+ hiddenK=k;const P=pageMap.get(p);if(P)drawPage(P)
+ const mat=new THREE.MeshPhysicalMaterial({color:'#fff',alphaMap:roundMask,alphaTest:.5,roughness:.32,clearcoat:.6,clearcoatRoughness:.12,iridescence:c.foil?1:0,iridescenceIOR:1.8,iridescenceThicknessRange:[200,700],side:THREE.DoubleSide})
+ const e=imgCache.get(c.img)
+ if(e?.ok){const t=new THREE.Texture(e.im);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.needsUpdate=true;mat.map=t}
+ else texLoader.load(c.img,t=>{t.colorSpace=THREE.SRGBColorSpace;mat.map=t;mat.needsUpdate=true})
+ const m=new THREE.Mesh(cardGeo,mat);m.castShadow=true
+ if(c.foil){const f=new THREE.Mesh(cardGeo,foilMat);f.position.z=.0004;m.add(f)}
+m.position.copy(pt).add(V(0,.004,0));m.quaternion.setFromEuler(new THREE.Euler(-Math.PI/2,0,0));scene.add(m)
+ insp={m,c,k,p,from:m.position.clone(),fromQ:m.quaternion.clone(),t:0,dir:1}
+ const info=$('#cardInfo');info.innerHTML='';const b=document.createElement('b');b.textContent=c.name||'';info.append(b,document.createTextNode([c.set_name,c.collector_number&&'#'+c.collector_number,c.foil&&'Foil'].filter(Boolean).join(' · ')));info.classList.add('on')
+ $('#tip').style.opacity=0
+}
+function closeInspect(){if(insp)insp.dir=-1;$('#cardInfo').classList.remove('on')}
+function stepInspect(dt,t){
+ if(!insp)return
+ insp.t=Math.max(0,Math.min(1,insp.t+dt/.55*insp.dir))
+ const k=ease(insp.t),fwd=V(0,0,-1).applyQuaternion(camera.quaternion),up=V(0,1,0).applyQuaternion(camera.quaternion)
+ const to=camera.position.clone().add(fwd.multiplyScalar(.165)).add(up.multiplyScalar(.004))
+ const tq=camera.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(my*.7+Math.sin(t*.8)*.02,mx*.9+Math.sin(t*.6)*.03,0)))
+ insp.m.position.copy(insp.from).lerp(to,k).add(V(0,Math.sin(Math.PI*k)*.05,0))
+ insp.m.quaternion.copy(insp.fromQ).slerp(tq,k)
+ foilMat.uniforms.uTilt.value.set(mx,my);foilMat.uniforms.uT.value=t
+ if(insp.dir<0&&insp.t<=0){scene.remove(insp.m);insp.m.material.map?.dispose();insp.m.material.dispose();const p=insp.p;insp=null;hiddenK=null;const P=pageMap.get(p);if(P)drawPage(P)}
+}
+
 /* ---------------- bucle ---------------- */
 function frame(){
  const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime
  lean+=(leanGoal-lean)*(1-Math.exp(-dt*5))
- stepItems(dt,t);life(dt,t);updateCamera(dt,t)
+ stepItems(dt,t);stepBook(dt);stepInspect(dt,t);life(dt,t);updateCamera(dt,t)
  renderer.render(scene,camera)
  requestAnimationFrame(frame)
 }
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?68:52;camera.updateProjectionMatrix()})
 dispatchEvent(new Event('resize'))
 requestAnimationFrame(()=>{frame();setTimeout(()=>{$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),900)},250)})
-window.__room={slotWorld,items,binders,get deskBinder(){return deskBinder},setView,camera,scene}
+window.__room={get ob(){return ob},slotWorld,items,binders,get deskBinder(){return deskBinder},setView,camera,scene}
 </script>
 </html>
