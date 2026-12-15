@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi binder</title>
+<meta name="description" content="Un binder de cartas de Magic acogedor: hojeá páginas, guardá cartas de Scryfall y mirá su precio en Card Kingdom.">
+<meta name="theme-color" content="#245756">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <h1>Mi binder</h1>
+  <div class="stats" aria-live="polite">
+    <span id="count">0 cartas</span>
+    <strong id="total" title="Suma a precio Card Kingdom (NM)">$0.00</strong>
+  </div>
+  <div class="actions">
+    <button id="sync" class="ghost" type="button" title="Actualizar precios">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2"/></svg>
+      <span class="lbl">Precios</span>
+    </button>
+    <button id="menuBtn" class="ghost" type="button" aria-haspopup="true" title="Más opciones">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+    </button>
+    <button id="addBtn" class="primary" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span>Agregar carta</span>
+    </button>
+  </div>
+  <div id="menu" class="menu" hidden>
+    <label class="row"><input type="checkbox" id="optPrices" checked> Precio en cada bolsillo</label>
+    <label class="row"><input type="checkbox" id="optSound" checked> Sonido al pasar páginas</label>
+    <button type="button" id="copyBackup">Copiar respaldo</button>
+    <button type="button" id="pasteBackup">Pegar respaldo…</button>
+    <button type="button" id="installBtn" hidden>Instalar como app</button>
+    <p class="fine" id="priceDate">Precios de Card Kingdom: —</p>
+  </div>
+</header>
+
+<main id="desk">
+  <div id="book" class="book" aria-label="Páginas del binder">
+    <div class="page left" id="pL"></div>
+    <div class="page right" id="pR"></div>
+    <div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+</main>
+
+<nav class="pager" aria-label="Páginas">
+  <button id="prev" type="button" aria-label="Página anterior">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+  <span id="pageLbl">Páginas 1–2 de 6</span>
+  <button id="next" type="button" aria-label="Página siguiente">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
+</nav>
+
+<aside id="drawer" class="drawer" hidden aria-label="Agregar carta">
+  <div class="drawer-head">
+    <h2>Agregar carta</h2>
+    <button id="closeDrawer" class="ghost icon" type="button" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <form id="searchForm" autocomplete="off">
+    <input id="q" type="search" placeholder="Nombre de la carta…" aria-label="Buscar en Scryfall" enterkeyhint="search">
+  </form>
+  <div class="seg" role="group" aria-label="Acabado">
+    <button type="button" data-finish="n" class="on">Normal</button>
+    <button type="button" data-finish="f">Foil</button>
+  </div>
+  <p id="target" class="fine"></p>
+  <ul id="suggest" class="suggest"></ul>
+  <div id="prints" class="prints"></div>
+  <p class="fine credit">Datos e imágenes de Scryfall · precios de Card Kingdom</p>
+</aside>
+
+<div id="modal" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dName">
+    <button id="closeModal" class="ghost icon close" type="button" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="art"><img id="dImg" alt=""></div>
+    <div class="info">
+      <h2 id="dName"></h2>
+      <p id="dSet" class="muted"></p>
+      <p id="dType" class="type"></p>
+      <p id="dText" class="oracle"></p>
+      <div class="seg" role="group" aria-label="Acabado de esta carta" id="dFinish">
+        <button type="button" data-finish="n">Normal</button>
+        <button type="button" data-finish="f">Foil</button>
+      </div>
+      <div class="price">
+        <span class="muted">Card Kingdom · NM</span>
+        <strong id="dCK">—</strong>
+        <span id="dStock" class="muted"></span>
+      </div>
+      <p class="fine"><span id="dTcg"></span></p>
+      <div class="links">
+        <a id="dCKLink" href="https://www.cardkingdom.com/" target="_blank" rel="noopener">Ver en Card Kingdom</a>
+        <a id="dSFLink" href="https://scryfall.com/" target="_blank" rel="noopener">Ver en Scryfall</a>
+      </div>
+      <button id="dRemove" class="danger" type="button">Quitar del binder</button>
+    </div>
+  </div>
+</div>
+
+<div id="paste" class="modal" hidden>
+  <div class="sheet small" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+    <h2 id="pTitle">Pegar respaldo</h2>
+    <p class="fine">Pegá el texto que copiaste en otro dispositivo. Reemplaza el binder de este.</p>
+    <textarea id="pText" rows="5" aria-label="Texto del respaldo"></textarea>
+    <div class="links">
+      <button id="pCancel" class="ghost" type="button">Cancelar</button>
+      <button id="pOk" class="primary" type="button">Cargar binder</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

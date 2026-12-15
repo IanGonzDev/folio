@@ -1,0 +1,48 @@
+name: Publicar binder
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 10 * * *'   # precios de Card Kingdom, una vez por día
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/configure-pages@v5
+      - name: Armar la app y los precios
+        run: |
+          mkdir -p _site
+          # la página principal es Folio, el binder 3D
+          cp folio.html _site/index.html
+          cp -r icons _site/
+          node scripts/build-prices.mjs _site/prices
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
