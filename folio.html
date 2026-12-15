@@ -168,12 +168,48 @@ button.divider:hover{color:#3a3226;background:linear-gradient(90deg,var(--c),col
   linear-gradient(#7fd6c8,#3a9d93 10%,#23847c 30%,#1b726c 70%,#14605b 94%,#0d4743)}
 #book.shut #slab .r{display:none}
 /* bancada de madera debajo del binder: gira con él y guarda cartas sueltas */
-#table{position:absolute;left:-700px;top:-470px;width:2400px;height:1616px;transform:rotateX(13deg) rotateY(-2deg) rotateZ(-1deg) translateZ(-2px);pointer-events:auto;transform-style:preserve-3d;border-radius:26px;
+#table{position:absolute;left:-700px;top:-90px;width:2400px;height:1236px;transform:rotateX(13deg) rotateY(-2deg) rotateZ(-1deg) translateZ(-2px);pointer-events:auto;transform-style:preserve-3d;border-radius:26px;
  background:radial-gradient(ellipse at 50% 46%,#ffe2b02e,#0000 55%),radial-gradient(ellipse at 50% 50%,#0000 50%,#1a0c0388),
   repeating-linear-gradient(91deg,#0000 0 37px,#00000014 37px 38px,#0000 38px 151px,#ffffff0d 151px 153px),
   repeating-linear-gradient(1.5deg,#d5a47044 0px,#9c683f44 1px,#dca87944 3px,#a8713f2e 6px,#c8915433 11px),
   linear-gradient(97deg,#8a5a34,#b98352 30%,#a5703f 55%,#c48c57 75%,#8f5d35);
  box-shadow:inset 0 2px 3px #ffe0b866,0 6px #5e3a1d,0 12px #4a2c14,0 18px 10px #000a}
+/* pared del fondo con la biblioteca: se para en el borde de atrás de la mesa, mirando a la cámara */
+#room{position:absolute;left:-2900px;top:-2000px;width:8200px;height:2000px;transform-origin:50% 100%;transform:rotateX(-13deg);pointer-events:none;
+ background:radial-gradient(ellipse 1100px 800px at 50% 70%,#fff0d0cc,#0000 70%),radial-gradient(ellipse 300px 260px at 56.5% 48%,#ffd9906e,#0000 70%),
+  linear-gradient(#0000 calc(100% - 46px),#c7ae8c calc(100% - 46px),#d9c3a0 calc(100% - 40px),#bfa47f calc(100% - 3px),#9b7f5c),
+  repeating-linear-gradient(90deg,#0000 0 3px,#8a6a4a05 3px 5px),linear-gradient(#c9b699,#dccab0 45%,#d5c2a6)}
+#room:after{content:"";position:absolute;inset:auto 0 0;height:60px;background:linear-gradient(#0000,#2a160833)}
+#room .floor{position:absolute;left:0;right:0;top:100%;height:2200px;background:linear-gradient(#2a160866,#0000 160px),repeating-linear-gradient(90deg,#0000 0 238px,#3a200c55 238px 240px),repeating-linear-gradient(#0000 0 2px,#5a361a22 2px 4px),linear-gradient(#8a5c37,#6d4427)}
+#shelf{position:absolute;left:3500px;bottom:0;width:1200px;height:1046px;transform-origin:50% 100%;transform:scale(var(--ss,.85));border-radius:14px 14px 0 0;
+ background:linear-gradient(90deg,#a8784a,#d3a46f 8%,#c79762 50%,#d6a873 92%,#a4744a);box-shadow:0 0 0 2px #8d6239,18px -6px 40px #4a2a1033,-6px 0 18px #4a2a1022}
+#shelf:before{content:"";position:absolute;left:-14px;right:-14px;top:-26px;height:30px;border-radius:8px 8px 3px 3px;
+ background:linear-gradient(#e7bb85,#c99561 55%,#8d6038);box-shadow:0 6px 8px #4a2a1044}
+#shelf .bay{position:absolute;left:38px;right:38px;height:300px;overflow:hidden;
+ background:linear-gradient(#3a200c66,#0000 70px),linear-gradient(90deg,#3a200c55,#0000 40px,#0000 calc(100% - 40px),#3a200c55),
+  repeating-linear-gradient(90deg,#9a6c42 0 3px,#a87a4e 3px 9px,#946640 9px 12px),#a2744a;box-shadow:inset 0 0 0 1px #7a522e}
+#shelf .bay:after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:linear-gradient(#0000,#3a200c44)}
+#shelf b.board{position:absolute;left:24px;right:24px;height:30px;border-radius:3px;background:linear-gradient(#e2b47e,#cf9e68 30%,#b9864f 70%,#8c5f37);box-shadow:0 8px 10px #3a200c55}
+#shelf .bk{position:absolute;bottom:0;border-radius:4px 4px 2px 2px;
+ background:linear-gradient(90deg,#0004,#fff2 18%,#fff1 30%,#0000 55%,#0003),linear-gradient(var(--c),var(--c));
+ box-shadow:inset 0 0 0 1px #0002,3px 0 4px #0003}
+#shelf .bk:before,#shelf .bk:after{content:"";position:absolute;left:0;right:0;height:5px;top:14px;background:var(--b,#e8c98066);box-shadow:0 9px 0 -1px var(--b,#e8c98044)}
+#shelf .bk:after{top:auto;bottom:16px;box-shadow:none}
+#shelf .bk.lean{transform-origin:100% 100%;transform:rotate(var(--t))}
+#shelf .bk.flat{border-radius:3px;background:linear-gradient(#fff2,#0000 40%,#0003),linear-gradient(var(--c),var(--c))}
+#shelf .bk.flat:before,#shelf .bk.flat:after{display:none}
+#shelf .end{position:absolute;bottom:0;width:16px;height:150px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#4b4f4a,#8b918a 40%,#3f433e);box-shadow:2px 0 4px #0004}
+#shelf .end:after{content:"";position:absolute;bottom:0;width:70px;height:6px;background:inherit;border-radius:2px}
+#shelf .end.r:after{right:0}
+#shelf .spot{position:absolute;bottom:0;height:258px;border:4px dashed #fff3e0b0;border-radius:10px 10px 4px 4px;background:linear-gradient(90deg,#3a200c30,#3a200c18)}
+#shelf .spot:after{content:"+";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff3e0b0;color:#8a5c37;font:700 38px/44px sans-serif;text-align:center}
+#shelf .box{position:absolute;bottom:0;border-radius:5px;background:linear-gradient(#fff3,#0000 18%,#0000 80%,#0003),linear-gradient(90deg,#0002,#0000 20%,#0000 80%,#0003),var(--c);box-shadow:inset 0 0 0 1px #0003,3px 2px 5px #0003}
+#shelf .box i{position:absolute;left:10%;right:10%;top:22%;height:16%;border-radius:3px;background:#fff8}
+#shelf .top{position:absolute;bottom:100%;margin-bottom:24px}
+#shelf .pot{width:110px;height:92px;border-radius:6px 6px 26px 26px;background:linear-gradient(90deg,#d9d2c4,#fbf8f1 40%,#e4ddcf 75%,#bfb7a8);box-shadow:4px 6px 8px #3a200c33}
+#shelf .leaf{position:absolute;bottom:80px;width:44px;height:88px;border-radius:50% 0;background:linear-gradient(135deg,#8ec26f,#3f7a3a);transform-origin:0 100%;transform:rotate(var(--t));left:52px}
+#shelf .candle{width:66px;height:62px;border-radius:8px;background:linear-gradient(90deg,#e9dcc0,#fffaf0 45%,#e3d4b7);box-shadow:0 0 50px 22px #ffd88a55,3px 4px 6px #3a200c33}
+#shelf .candle:after{content:"";position:absolute;left:28px;top:-14px;width:10px;height:18px;border-radius:50% 50% 45% 45%;background:radial-gradient(circle at 50% 70%,#fff,#ffd36b 45%,#ff9a2e00 75%)}
 #table>.mk{position:absolute;width:1px;height:1px;pointer-events:none}
 .loose{position:absolute;width:132px;height:186px;margin:-93px 0 0 -66px;padding:0;border:0;background:none;cursor:grab;transform-style:preserve-3d;
  transform:rotate(var(--r)) translateZ(1px);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
@@ -262,13 +298,15 @@ all('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.i)))
 const key='folio.1',desk=$('main'),book=$('#book'),pages=$('#pages'),turn=$('#turn'),modal=$('dialog'),body=$('section')
 let db=(()=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}})()||{size:12,cards:{},demo:true}
 db.table=db.table||[]
+if((db.tv|0)<2){const d=db.tv?80:380;db.table.forEach(t=>t.y=Math.max(95,t.y-d));db.tv=2;try{localStorage.setItem(key,JSON.stringify(db))}catch{}}
 if(db.demo&&!Object.keys(db.cards).length&&!db.table.length)sample.forEach((c,i)=>db.cards[[0,1,2,3,5,6,7,8,9,10,13,14][i]]={...c,demo:true})
+const ROOM=280// lugar de arriba para ver la biblioteca del fondo
 let p=0,single=false,scale=1,zoom=1,rx=13,ry=-2,rz=-1,panX=0,panY=0,drag,busy=false,rotating=false,timer,edge,shut=false,shutT=0
 function toast(msg){clearTimeout(timer);$('#toast').textContent=msg;timer=setTimeout(()=>$('#toast').textContent='',3000)}
 function save(){db.demo=Object.values(db.cards).some(c=>c.demo)||db.table.some(t=>t.c.demo);try{localStorage.setItem(key,JSON.stringify(db))}catch{alert('No se pudo guardar. Exportá tu colección antes de cerrar.')}render()}
 const over=document.createElement('div');over.id='over';$('#scene').append(over);over.append(turn)
 function view(pos=p%2){
- $('#scene').style.transform='translate('+panX+'px,'+panY+'px) scale('+scale*zoom+')'
+ $('#scene').style.transform='translate('+panX+'px,'+(panY+ROOM*scale/2)+'px) scale('+scale*zoom+')'
  book.style.transform='translateX('+((single?(0.5-pos)*500:0)*(1-shutT)+250*shutT)+'px) rotateX('+rx+'deg) rotateY('+ry+'deg) rotateZ('+rz+'deg) translateZ('+THICK+'px)'
  over.style.transform=book.style.transform
  typeof shine==='function'&&shine()
@@ -276,7 +314,7 @@ function view(pos=p%2){
 function resize(){
  single=matchMedia('(max-aspect-ratio:4/5)').matches
  if(!single)p-=p%2
- scale=Math.min(desk.clientWidth/(single?525:1100),(desk.clientHeight-document.querySelector("header").offsetHeight-(innerHeight<=550?54:88))/800)
+ scale=Math.min(desk.clientWidth/(single?525:1100),(desk.clientHeight-document.querySelector("header").offsetHeight-(innerHeight<=550?54:88))/(800+ROOM))
  view();render()
 }
 function sheet(n){
@@ -322,7 +360,32 @@ for(let y of [104,132,331,359,558,586])$('#rings').insertAdjacentHTML('beforeend
 /* ---------- bancada: cartas sueltas sobre la mesa ---------- */
 const table=document.createElement('div');table.id='table'
 $('#scene').prepend(table)// la mesa queda quieta: no gira con el binder
-const marks=[[700,470],[1700,470],[1700,1146],[700,1146]]
+const room=document.createElement('div');room.id='room'
+room.innerHTML=(()=>{
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647
+ const pal=['#7d3b2f','#2f4b45','#b78a52','#d9c7a5','#4b5d7a','#8a6a4a','#a3473a','#e6dcc6','#546b4c','#3c3a4a','#c9a46a','#6b3f5a']
+ const books=(x0,x1,o={})=>{let h='',x=x0;while(x<x1){
+  const w=22+rnd()*30|0,ht=(o.min||170)+rnd()*(o.var||70)|0,c=pal[rnd()*pal.length|0]
+  if(x+w>x1)break
+  h+='<i class="bk" style="left:'+x+'px;width:'+w+'px;height:'+ht+'px;--c:'+c+'"></i>';x+=w+(rnd()<.15?3:0)}return h}
+ const bay=(y,inner)=>'<div class="bay" style="top:'+y+'px">'+inner+'</div><b class="board" style="top:'+(y+300)+'px"></b>'
+ // estante de arriba: libros, una pila acostada y una vela
+ let a=books(20,560)+'<i class="bk lean" style="left:566px;width:30px;height:200px;--c:#2f4b45;--t:-14deg"></i>'
+  +'<i class="bk flat" style="left:700px;bottom:0;width:230px;height:30px;--c:#7d3b2f"></i><i class="bk flat" style="left:712px;bottom:30px;width:206px;height:26px;--c:#d9c7a5"></i><i class="bk flat" style="left:705px;bottom:56px;width:220px;height:28px;--c:#4b5d7a"></i>'
+  +books(950,1110,{min:190,var:40})
+ // estante del medio: lugar para los binders, entre dos sujetalibros
+ let m='<i class="end" style="left:120px"></i>'
+ for(let i=0;i<6;i++)m+='<i class="spot" style="left:'+(152+i*124)+'px;width:108px"></i>'
+ m+='<i class="end r" style="left:900px"></i>'+books(960,1110,{min:200,var:30})
+ // estante de abajo: cajas de mazos y una caja de cartas
+ let z='',x=24;for(const c of ['#1f6f62','#8c2f2a','#2d3e66','#c7a043','#3c3a4a','#5f7f3f']){z+='<i class="box" style="left:'+x+'px;width:74px;height:104px;--c:'+c+'"><i></i></i>';x+=82}
+ z+='<i class="box" style="left:540px;width:330px;height:150px;--c:#b98d58"><i style="top:30%;left:30%;right:30%"></i></i>'+books(900,1110,{min:180,var:60})
+ return '<div class="floor"></div><div id="shelf">'
+  +'<div class="top pot" style="left:120px"><i class="leaf" style="--t:-40deg"></i><i class="leaf" style="--t:-8deg"></i><i class="leaf" style="--t:24deg"></i><i class="leaf" style="--t:-70deg;height:70px"></i><i class="leaf" style="--t:52deg;height:70px"></i></div>'
+  +'<div class="top candle" style="left:980px"></div>'
+  +bay(16,a)+bay(346,z)+bay(676,m)+'</div>'
+})()
+const marks=[[700,90],[1700,90],[1700,766],[700,766]]
 function solve(A,b){// eliminación gaussiana, 8x8
  const n=b.length;for(let i=0;i<n;i++){
   let m=i;for(let j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[m][i]))m=j;
@@ -344,7 +407,7 @@ function toTable(u,v){
  return [(h[0]*u+h[1]*v+h[2])/w,(h[3]*u+h[4]*v+h[5])/w]
 }
 function renderTable(){
- table.replaceChildren(...marks.map(([x,y])=>{const m=document.createElement('i');m.className='mk';m.style.left=x+'px';m.style.top=y+'px';return m}))
+ table.replaceChildren(room,...marks.map(([x,y])=>{const m=document.createElement('i');m.className='mk';m.style.left=x+'px';m.style.top=y+'px';return m}))
  ;(db.table||[]).forEach((t,i)=>{
   const b=document.createElement('button');b.className='loose';b.dataset.i=i;b.ariaLabel=t.c.name+' (sobre la mesa)'
   b.style.left=t.x+'px';b.style.top=t.y+'px';b.style.setProperty('--r',t.r+'deg')
@@ -370,7 +433,7 @@ function dropCard(d,e){
  }
  if(hit&&(hit===table||hit.closest('.loose')||hit.closest('#desk')&&!hit.closest('#book'))){
   let [x,y]=toTable(e.clientX,e.clientY)
-  x=Math.max(70,Math.min(2330,x));y=Math.max(95,Math.min(1520,y))
+  x=Math.max(70,Math.min(2330,x));y=Math.max(95,Math.min(1140,y))
   const r=+(Math.random()*14-7).toFixed(1)
   if(fromTable){const t=db.table.splice(d.loose,1)[0];db.table.push({...t,x,y,r})}
   else{db.table.push({c:db.cards[d.k],x,y,r});delete db.cards[d.k]}
@@ -748,13 +811,13 @@ function flip(dir,start=0,manual=false,target){
 $('#back').onclick=()=>flip(-1);$('#next').onclick=()=>flip(1)
 $('#orbit').onclick=()=>{rotating=!rotating;$('#orbit').classList.toggle('active',rotating);toast(rotating?'Arrastrá para girar · Volvé a tocar el cubo para salir':'Giro desactivado')}
 $('#reset').onclick=()=>{rx=13;ry=-2;rz=-1;panX=panY=0;zoom=1;rotating=false;$('#orbit').classList.remove('active');view(p%2)}
-function magnify(d){zoom=Math.max(.7,Math.min(2.2,zoom+d));view(p%2)}
+function magnify(d){zoom=Math.max(.45,Math.min(2.2,zoom+d));view(p%2)}
 // rueda del mouse (o pellizco del touchpad): acerca y aleja hacia donde está el puntero
 desk.addEventListener('wheel',e=>{
  if(e.ctrlKey===false&&Math.abs(e.deltaX)>Math.abs(e.deltaY))return
  e.preventDefault()
  const dy=e.deltaMode===1?e.deltaY*16:e.deltaY
- const z=Math.max(.7,Math.min(2.2,zoom*Math.exp(-dy*(e.ctrlKey?.01:.0016))))
+ const z=Math.max(.45,Math.min(2.2,zoom*Math.exp(-dy*(e.ctrlKey?.01:.0016))))
  if(z===zoom)return
  const r=$('#scene').getBoundingClientRect(),f=z/zoom
  panX+=(e.clientX-(r.left+r.width/2))*(1-f)
