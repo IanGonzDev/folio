@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Folio · Cuarto</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1b120b;font:15px "Trebuchet MS",sans-serif;user-select:none;-webkit-user-select:none;color:#2f2a22}
+canvas{display:block;touch-action:none;outline:none}
+.bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:22px;background:#fff9edee;box-shadow:0 6px 20px #0006}
+.bar button{border:0;background:none;padding:9px 15px;border-radius:17px;font:inherit;color:#17554d;cursor:pointer;white-space:nowrap}
+.bar button.on{background:#17695e;color:#fff}.bar button:disabled{opacity:.4;cursor:default}
+#top{position:fixed;left:16px;top:14px;display:flex;align-items:center;gap:10px;color:#fff8e8;text-shadow:0 1px 3px #0009;font:20px Georgia,serif}
+#top a{font:13px "Trebuchet MS",sans-serif;color:#fff8e8;background:#0005;padding:6px 11px;border-radius:12px;text-decoration:none}
+#hint{position:fixed;left:50%;top:16px;transform:translateX(-50%);color:#fff8e8;background:#000a;padding:9px 15px;border-radius:14px;font-size:13px;transition:opacity 1.2s;pointer-events:none;text-align:center;max-width:86vw}
+#tip{position:fixed;pointer-events:none;background:#fff9ed;color:#2c2a22;padding:5px 10px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;box-shadow:0 4px 12px #0005;transform:translate(14px,14px)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#1b120b;color:#f3e3c6;font:18px Georgia,serif;transition:opacity .8s}
+</style>
+<div id="load">Armando el cuarto…</div>
+<div id="top">Folio <a id="classic" href="./">Vista clásica</a></div>
+<div id="hint">Arrastrá para mirar · Rueda o pellizco para acercarte · Agarrá las cosas de la mesa</div>
+<div id="tip"></div>
+<div class="bar"><button id="vDesk" class="on">Mesa</button><button id="vShelf">Biblioteca</button><button id="open" disabled>Abrir carpeta</button></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
+const $=s=>document.querySelector(s)
+const DEG=Math.PI/180
+const MANA_PATH="M93.762 56.225c0 1.668-.645 3.164-1.936 4.498-1.289 1.332-2.77 1.998-4.436 1.998-2.662 0-4.623-1.25-5.869-3.748l-5.871-.25c-1.252 0-3.709.543-7.371 1.625-3.914 1.082-6.164 1.957-6.746 2.623-.916.998-1.664 3.332-2.248 6.996-.502 2.998-.748 5.205-.748 6.621 0 2.246.352 3.893 1.061 4.934.709 1.041 2.166 1.916 4.371 2.623 2.205.707 3.561 1.104 4.061 1.187.332 0 .873-.041 1.625-.125h1.498c1.08 0 2.205.17 3.373.5 1.666.5 2.375 1.166 2.125 2-1.168-.166-3.207.084-6.121.75l3.496 1.748c0 1-1.416 1.498-4.246 1.498-.752 0-1.771-.166-3.063-.498-1.291-.336-2.145-.5-2.559-.5h-1.625c-.082.832-.334 2.08-.75 3.746-1.418-.084-3.08-.918-4.996-2.498-1.918-1.58-3.123-2.373-3.621-2.373-.502 0-1.211.793-2.125 2.373-.918 1.58-1.375 2.664-1.375 3.248-1.082-.584-1.996-1.668-2.75-3.248-.332-1.084-.707-2.166-1.121-3.248-.832.084-2.375 1.834-4.621 5.248h-.627c-.166-.252-.795-2-1.873-5.248-2.582-.832-4.996-1.248-7.246-1.248-1.082 0-2.748.25-4.996.748l-3.496-.248c.498-.5 1.955-1.457 4.371-2.873 2.83-1.666 4.996-2.5 6.496-2.5.246 0 .578.043 1 .125.414.086.75.125 1 .125.578 0 1.518-.312 2.809-.938 1.291-.623 2.039-1.186 2.246-1.684.211-.504.316-1.793.316-3.875 0-4.746-1.25-8.285-3.75-10.617-2.168-2.082-5.746-3.58-10.744-4.498-1.332 4.746-5.08 7.123-11.24 7.123-2 0-3.998-1.207-5.996-3.623-1.996-2.416-2.996-4.623-2.996-6.621 0-3.082 1.287-5.621 3.869-7.623-2.08-2.162-3.121-4.369-3.121-6.617 0-2.084.643-3.914 1.936-5.5 1.291-1.578 2.977-2.496 5.059-2.748-.166-2.662.707-4.496 2.623-5.496-.916-.914-1.373-2.537-1.373-4.869 0-2.748.916-5.039 2.748-6.871 1.83-1.832 4.121-2.75 6.869-2.75 3 0 5.457 1.045 7.371 3.125 2.416-8.244 7.621-12.367 15.613-12.367 4.164 0 7.828 1.666 10.994 4.998 1.166 1.248 1.748 1.916 1.748 1.996-1 0-.498-.188 1.5-.561 1.996-.375 3.453-.563 4.373-.563 3.246 0 6.119 1.207 8.619 3.623 2.164 2.166 3.664 4.912 4.498 8.244.58.084 1.498.332 2.748.748 1.83.92 2.748 2.498 2.748 4.748 0 .418-.336 1.209-1 2.373 5.328 2.998 7.994 7.162 7.994 12.492 0 1.498-.582 3.584-1.748 6.247 2.166 1.247 3.246 3.081 3.246 5.495zm-51.467 5.496v-1.623c0-1.914-.936-3.664-2.809-5.246-1.875-1.582-3.77-2.373-5.684-2.373-2.334 0-4.496.541-6.496 1.621 4.413-.248 9.411 2.293 14.989 7.621zm-2.246-15.489c-1.25-1.418-2.332-2.875-3.25-4.373-3.498.916-5.246 1.957-5.246 3.121 1-.08 2.457.105 4.371.564 1.914.459 3.291.688 4.125.688zm7.621-3.873v-5.496c-2-.332-3.211-.5-3.623-.5v1.873l3.623 4.123zm16.238-3.498c-1-.416-2.875-1.25-5.621-2.498v10.742c3.912-2.25 5.785-4.998 5.621-8.244zm6.867 14.741l-2.746-3.373c-1.664 1.167-3.352 2.354-5.061 3.561-1.709 1.207-3.186 2.563-4.432 4.06 3.747-2.002 7.829-3.414 12.239-4.248z"
+
+/* ---------------- datos: las mismas carpetas que la vista clásica ---------------- */
+const LKEY='folio.lib'
+let lib=null
+try{lib=JSON.parse(localStorage.getItem(LKEY))}catch{}
+const demo=!lib?.list?.length
+if(demo)lib={active:'b1',list:[{id:'b1',name:'Mi carpeta',hue:0,slot:0,db:{cards:{}}}],table:[]}
+lib.list.forEach(b=>{if(b.slot==null){let i=0;while(lib.list.some(o=>o.slot===i))i++;b.slot=i}})
+function persist(){
+ if(demo)return
+ try{
+  const raw=JSON.parse(localStorage.getItem(LKEY));if(!raw?.list)return
+  raw.active=deskBinder?deskBinder.id:null;if(raw.active)raw.last=raw.active
+  raw.list.forEach(b=>{const it=binders.find(x=>x.id===b.id);if(it)b.slot=it.home})
+  // cartas sueltas: su lugar en la mesa vuelve a la vista clásica
+  if(Array.isArray(raw.table))cards.forEach(c=>{const t=raw.table[c.idx];if(t){const [x,y]=toTableXY(c.mesh.position);t.x=x;t.y=y;t.r=+(-c.yaw/DEG).toFixed(1)}})
+  localStorage.setItem(LKEY,JSON.stringify(raw))
+ }catch{}
+}
+
+/* ---------------- render ---------------- */
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+renderer.setSize(innerWidth,innerHeight)
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.96
+renderer.outputColorSpace=THREE.SRGBColorSpace
+document.body.prepend(renderer.domElement)
+const scene=new THREE.Scene();scene.background=new THREE.Color('#2a1d12')
+scene.fog=new THREE.Fog('#2a1d12',6,14)
+const pmrem=new THREE.PMREMGenerator(renderer)
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture
+scene.environmentIntensity=.24
+const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.02,30)
+camera.rotation.order='YXZ'
+
+/* ---------------- texturas pintadas a mano en canvas ---------------- */
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647
+function tex(w,h,draw,{repeat,color=true}={}){
+ const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h)
+ const t=new THREE.CanvasTexture(c);if(color)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy()
+ if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat[0],repeat[1])}
+ return t
+}
+function grain(g,w,h,dark,light,n=220,amp=3){
+ for(let i=0;i<n;i++){const y=rnd()*h;g.strokeStyle=rnd()<.55?dark:light;g.globalAlpha=.05+rnd()*.16;g.lineWidth=.6+rnd()*2.4;g.beginPath();g.moveTo(0,y)
+  const f=60+rnd()*120,ph=rnd()*9;for(let x=0;x<=w;x+=12)g.lineTo(x,y+Math.sin(x/f+ph)*amp+(rnd()-.5));g.stroke()}
+ g.globalAlpha=1
+}
+const woodTex=(base,dark,light,rep)=>tex(1024,512,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);grain(g,w,h,dark,light,320,4)},{repeat:rep})
+const floorTex=tex(1024,1024,(g,w,h)=>{
+ const rows=8,ph=h/rows
+ for(let r=0;r<rows;r++){let x=-rnd()*400;while(x<w){const L=300+rnd()*420,t=rnd();g.fillStyle=`hsl(${26+t*8} ${40+t*12}% ${26+t*10}%)`;g.fillRect(x,r*ph,L,ph)
+   g.save();g.beginPath();g.rect(x,r*ph,L,ph);g.clip();g.translate(0,r*ph);grain(g,w,ph,'#2a1408','#d9a06a',26,2);g.restore()
+   g.fillStyle='#1a0c0499';g.fillRect(x,r*ph,2,ph);x+=L}
+  g.fillStyle='#1a0c04aa';g.fillRect(0,r*ph,w,2)}
+},{repeat:[2.4,2.4]})
+const wallTex=tex(512,512,(g,w,h)=>{g.fillStyle='#d8c6a6';g.fillRect(0,0,w,h);for(let i=0;i<5000;i++){g.fillStyle=rnd()<.5?'#c6b18e22':'#efe2c822';g.fillRect(rnd()*w,rnd()*h,2+rnd()*4,2+rnd()*4)}},{repeat:[3,2]})
+const deskMap=woodTex('#9c6436','#4a2810','#d39456',[1,1])
+const shelfMap=woodTex('#c08850','#6e4422','#ecb87c',[1,1])
+const pagesTex=tex(64,256,(g,w,h)=>{g.fillStyle='#efe6d2';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=2){g.fillStyle=rnd()<.5?'#d8ccb4':'#fbf6ea';g.fillRect(0,y,w,1)}})
+const rugTex=tex(512,768,(g,w,h)=>{g.fillStyle='#7d2f22';g.fillRect(0,0,w,h);g.strokeStyle='#e6c48a';g.lineWidth=10;g.strokeRect(26,26,w-52,h-52);g.lineWidth=4;g.strokeRect(50,50,w-100,h-100)
+ g.fillStyle='#2d4b52';for(let i=0;i<6;i++){g.beginPath();g.ellipse(w/2,110+i*110,120-Math.abs(2.5-i)*20,34,0,0,7);g.fill()}
+ for(let i=0;i<9000;i++){g.fillStyle=rnd()<.5?'#00000018':'#ffffff10';g.fillRect(rnd()*w,rnd()*h,2,2)}})
+const skyTex=tex(256,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#8fb8d0');gr.addColorStop(.5,'#e8dcc0');gr.addColorStop(.78,'#ffd08c');gr.addColorStop(1,'#f3a86a');g.fillStyle=gr;g.fillRect(0,0,w,h)
+ g.fillStyle='#ffffffaa';for(let i=0;i<7;i++){g.beginPath();g.ellipse(rnd()*w,60+rnd()*200,40+rnd()*50,10+rnd()*8,0,0,7);g.fill()}
+ g.fillStyle='#6d7f6a';g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=16)g.lineTo(x,h-60-Math.sin(x/30)*12-rnd()*16);g.lineTo(w,h);g.fill()})
+
+// carpetas: tapa de cuero con el maná en relieve, lomo con etiqueta
+const leather=(hue,l=30)=>`hsl(${176+hue} 52% ${l}%)`
+const mana=new Path2D(MANA_PATH)
+function coverTex(b,bump=false){
+ return tex(540,620,(g,w,h)=>{
+  if(bump){g.fillStyle='#808080';g.fillRect(0,0,w,h)}
+  else{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,leather(b.hue,40));gr.addColorStop(.55,leather(b.hue,30));gr.addColorStop(1,leather(b.hue,21));g.fillStyle=gr;g.fillRect(0,0,w,h)
+   const rg=g.createRadialGradient(w*.3,h*.2,10,w*.3,h*.2,w*.7);rg.addColorStop(0,'#ffffff30');rg.addColorStop(1,'#0000');g.fillStyle=rg;g.fillRect(0,0,w,h)
+   for(let i=0;i<14000;i++){g.fillStyle=rnd()<.5?'#00000014':'#ffffff0c';g.fillRect(rnd()*w,rnd()*h,2,2)}}
+  // costura
+  g.setLineDash([12,9]);g.lineWidth=4;g.strokeStyle=bump?'#999':'#ffffff55';g.strokeRect(24,24,w-48,h-48);g.setLineDash([])
+  // maná en relieve
+  g.save();g.translate(w/2-120,h*.36-120);g.scale(2.4,2.4)
+  g.beginPath();g.arc(50,50,49,0,7);g.fillStyle=bump?'#5a5a5a':leather(b.hue,22);g.fill()
+  g.fillStyle=bump?'#c8c8c8':leather(b.hue,42);g.fill(mana)
+  g.restore()
+  if(!bump){g.fillStyle=leather(b.hue,16);g.font='600 34px Georgia';g.textAlign='center';g.fillText(b.name,w/2,h*.8)}
+ },{color:!bump})
+}
+function spineTex(b){
+ return tex(620,90,(g,w,h)=>{
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,leather(b.hue,17));gr.addColorStop(.25,leather(b.hue,32));gr.addColorStop(.5,leather(b.hue,45));gr.addColorStop(.75,leather(b.hue,32));gr.addColorStop(1,leather(b.hue,17))
+  g.fillStyle=gr;g.fillRect(0,0,w,h)
+  g.fillStyle='#f3ead5';g.fillRect(70,16,330,h-32);g.strokeStyle='#0003';g.lineWidth=3;g.strokeRect(70,16,330,h-32)
+  g.fillStyle='#3b2f22';g.font='600 36px Georgia';g.textBaseline='middle';g.fillText(b.name.slice(0,18),86,h/2+2)
+  g.beginPath();g.arc(500,h/2,22,0,7);g.fillStyle=leather(b.hue,24);g.fill();g.strokeStyle='#fff3';g.lineWidth=3;g.stroke()
+ })
+}
+function bookTex(color){
+ return tex(64,256,(g,w,h)=>{g.fillStyle=color;g.fillRect(0,0,w,h);const sh=g.createLinearGradient(0,0,w,0);sh.addColorStop(0,'#0005');sh.addColorStop(.3,'#fff2');sh.addColorStop(.6,'#0000');sh.addColorStop(1,'#0005');g.fillStyle=sh;g.fillRect(0,0,w,h)
+  g.fillStyle='#e2c27a88';g.fillRect(0,22,w,6);g.fillRect(0,34,w,3);g.fillRect(0,h-34,w,6)
+  if(rnd()<.6){g.fillStyle='#f2e8d066';g.fillRect(12,80,w-24,60)}})
+}
+
+/* ---------------- materiales ---------------- */
+const M=(o)=>new THREE.MeshStandardMaterial(o)
+const mat={
+ desk:M({map:deskMap,roughness:.5,metalness:0}),
+ deskDark:M({color:'#5e3a1d',roughness:.7}),
+ shelf:M({map:shelfMap,roughness:.55}),
+ shelfIn:M({color:'#8a5f38',roughness:.8}),
+ floor:M({map:floorTex,roughness:.62}),
+ wall:M({map:wallTex,roughness:.95}),
+ trim:M({color:'#efe4cf',roughness:.6}),
+ pages:M({map:pagesTex,roughness:.9}),
+ white:M({color:'#f4efe4',roughness:.5}),
+ ceramic:M({color:'#eae3d6',roughness:.25}),
+}
+
+/* ---------------- el cuarto ---------------- */
+const DESK_Y=.75,statics=[]
+function box(w,h,d,m,x,y,z,o={}){const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.set(x,y,z);me.castShadow=o.cast!==false;me.receiveShadow=o.receive!==false;(o.parent||scene).add(me);return me}
+// piso, paredes, techo
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4),mat.floor);floor.rotation.x=-Math.PI/2;floor.position.set(0,0,.7);floor.receiveShadow=true;scene.add(floor)
+const rug=new THREE.Mesh(new THREE.PlaneGeometry(1.5,2.1),M({map:rugTex,roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.set(0,.004,.25);rug.receiveShadow=true;scene.add(rug)
+function wall(w,h,x,y,z,ry){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat.wall);m.position.set(x,y,z);m.rotation.y=ry;m.receiveShadow=true;scene.add(m);return m}
+wall(3.4,2.6,0,1.3,-.95,0);wall(3.4,2.6,1.7,1.3,.7,-Math.PI/2);wall(3.4,2.6,-1.7,1.3,.7,Math.PI/2);wall(3.4,2.6,0,1.3,2.4,Math.PI)
+const ceil=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4),M({color:'#e9dcc4',roughness:1}));ceil.rotation.x=Math.PI/2;ceil.position.set(0,2.6,.7);scene.add(ceil)
+// zócalos
+box(3.4,.1,.02,mat.trim,0,.05,-.94);box(.02,.1,3.4,mat.trim,1.69,.05,.7);box(.02,.1,3.4,mat.trim,-1.69,.05,.7)
+
+// mesa: tapa gruesa, patas y cajón
+box(1.42,.045,.74,mat.desk,0,DESK_Y-.0225,-.42)
+for(const [x,z] of [[-.66,-.75],[.66,-.75],[-.66,-.09],[.66,-.09]])box(.055,DESK_Y-.045,.055,mat.deskDark,x,(DESK_Y-.045)/2,z)
+box(1.3,.09,.02,mat.deskDark,0,DESK_Y-.09,-.08);box(1.3,.09,.02,mat.deskDark,0,DESK_Y-.09,-.76)
+box(.5,.07,.012,mat.desk,.3,DESK_Y-.085,-.068)
+
+// ventana con cortinas y luz de tarde
+const win=new THREE.Group();scene.add(win);win.position.set(-.15,1.6,-.94)
+const sky=new THREE.Mesh(new THREE.PlaneGeometry(1.0,.92),new THREE.MeshBasicMaterial({map:skyTex,toneMapped:false}));sky.position.z=.002;win.add(sky)
+for(const [w,h,x,y] of [[1.12,.06,0,.49],[1.12,.06,0,-.49],[.06,1.04,-.53,0],[.06,1.04,.53,0],[1.0,.03,0,0],[.03,.92,0,0]])box(w,h,.05,mat.trim,x,y,.02,{parent:win})
+box(1.25,.035,.14,mat.trim,0,-.53,.06,{parent:win})
+const curtainMat=M({color:'#d8b78e',roughness:1,side:THREE.DoubleSide})
+const curtains=[-.74,.74].map(x=>{const g=new THREE.PlaneGeometry(.38,1.55,12,1),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*40)*.025);g.computeVertexNormals();const m=new THREE.Mesh(g,curtainMat);m.position.set(x,-.05,.08);m.castShadow=true;win.add(m);return m})
+box(1.9,.025,.025,M({color:'#6b4a2a',roughness:.4,metalness:.3}),0,.74,.09,{parent:win})
+
+// cuadro en la pared izquierda con arte de una carta
+const art=new THREE.Mesh(new THREE.PlaneGeometry(.62,.46),M({color:'#3a2a1e',roughness:.6}));art.position.set(-1.68,1.55,.25);art.rotation.y=Math.PI/2;scene.add(art)
+box(.03,.54,.7,M({color:'#3b2a1c',roughness:.5}),-1.685,1.55,.25)
+art.position.x=-1.665
+{const first=Object.values(lib.list.find(b=>b.id===lib.active)?.db?.cards||{}).find(c=>c?.img)
+ const url=(first?.img||'https://cards.scryfall.io/normal/front/6/6/662d3bcc-65f3-4c69-8ea1-446870a1193d.jpg').replace('/normal/','/art_crop/')
+ new THREE.TextureLoader().setCrossOrigin('anonymous').load(url,t=>{t.colorSpace=THREE.SRGBColorSpace;art.material=M({map:t,roughness:.45})})}
+
+/* ---------------- biblioteca contra la pared derecha ---------------- */
+const shelf=new THREE.Group();scene.add(shelf)
+shelf.position.set(1.69-.17,0,-.2);shelf.rotation.y=-Math.PI/2   // su frente mira al cuarto
+const SW=.98,SH=1.74,SD=.32,BOARDS=[.07,.47,.87,1.27,1.69]
+box(.025,SH,SD,mat.shelf,-SW/2,SH/2,0,{parent:shelf});box(.025,SH,SD,mat.shelf,SW/2,SH/2,0,{parent:shelf})
+box(SW,SH,.012,mat.shelfIn,0,SH/2,-SD/2+.006,{parent:shelf})
+for(const y of BOARDS)box(SW+.02,.026,SD,mat.shelf,0,y,0,{parent:shelf})
+box(SW+.06,.03,SD+.03,mat.shelf,0,SH+.005,0,{parent:shelf})
+box(SW,.07,.015,mat.shelf,0,.035,SD/2-.008,{parent:shelf})
+const boardTop=i=>BOARDS[i]+.013
+// libros
+const pal=['#7d3b2f','#2f4b45','#b78a52','#d9c7a5','#4b5d7a','#8a6a4a','#a3473a','#546b4c','#3c3a4a','#c9a46a','#6b3f5a','#2e4a63']
+function books(x0,x1,row,minH=.2,varH=.08){
+ let x=x0;while(x<x1){const t=.025+rnd()*.03,h=minH+rnd()*varH,d=.18+rnd()*.04,c=pal[rnd()*pal.length|0];if(x+t>x1)break
+  const sp=M({map:bookTex(c),roughness:.7}),side=M({color:c,roughness:.75})
+  const me=new THREE.Mesh(new THREE.BoxGeometry(t,h,d),[side,side,mat.pages,side,sp,side]);me.position.set(x+t/2,boardTop(row)+h/2,SD/2-.02-d/2);me.castShadow=me.receiveShadow=true;shelf.add(me);x+=t+(rnd()<.2?.004:0)}
+}
+books(.27,SW/2-.02,2,.22,.06);books(.27,SW/2-.02,1,.21,.07);books(-SW/2+.02,.1,3,.2,.08);books(-SW/2+.02,.2,0,.24,.1)
+for(let i=0;i<4;i++){const c=['#1f6f62','#8c2f2a','#2d3e66','#c7a043'][i];box(.075,.105,.1,M({color:c,roughness:.5}),.15+i*.08,boardTop(3)+.0525,.06,{parent:shelf})}
+box(.3,.16,.22,M({color:'#b98d58',roughness:.8}),.3,boardTop(0)+.08,.02,{parent:shelf})
+// planta y vela arriba
+const plant=new THREE.Group();shelf.add(plant);plant.position.set(-.3,SH+.02,0)
+{const pot=new THREE.Mesh(new THREE.CylinderGeometry(.075,.06,.13,24),mat.ceramic);pot.position.y=.065;pot.castShadow=true;plant.add(pot)
+ const lm=M({color:'#5f9a4a',roughness:.6,side:THREE.DoubleSide})
+ for(let i=0;i<9;i++){const l=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),lm);l.scale.set(.45,1.5,.16);const a=i/9*Math.PI*2;l.position.set(Math.cos(a)*.035,.2+rnd()*.05,Math.sin(a)*.035);l.rotation.set(Math.sin(a)*.55,0,-Math.cos(a)*.55);l.userData.base=l.rotation.clone();l.userData.ph=rnd()*6;l.castShadow=true;plant.add(l)}}
+function candle(parent,x,y,z){
+ const g=new THREE.Group();parent.add(g);g.position.set(x,y,z)
+ const c=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.08,20),M({color:'#f4ead4',roughness:.4}));c.position.y=.04;c.castShadow=true;g.add(c)
+ const f=new THREE.Mesh(new THREE.SphereGeometry(.009,10,8),new THREE.MeshBasicMaterial({color:'#ffcf6a',toneMapped:false}));f.scale.set(1,2.1,1);f.position.y=.1;g.add(f)
+ const l=new THREE.PointLight('#ffb15a',.35,1.6,2);l.position.y=.13;g.add(l)
+ return {flame:f,light:l}
+}
+const candles=[candle(shelf,.3,SH+.02,0)]
+
+/* ---------------- cosas de la mesa ---------------- */
+// lámpara
+const lamp=new THREE.Group();scene.add(lamp);lamp.position.set(.52,DESK_Y,-.66)
+{const brass=M({color:'#b89150',roughness:.3,metalness:.8})
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.02,28),brass);base.position.y=.01;base.castShadow=true;lamp.add(base)
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.42,10),brass);arm.position.set(0,.22,0);arm.castShadow=true;lamp.add(arm)
+ const arm2=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.26,10),brass);arm2.position.set(-.1,.43,.05);arm2.rotation.z=1.0;arm2.castShadow=true;lamp.add(arm2)
+ const shade=new THREE.Mesh(new THREE.ConeGeometry(.09,.12,28,1,true),M({color:'#21503f',roughness:.45,side:THREE.DoubleSide}));shade.position.set(-.21,.38,.07);shade.rotation.z=.5;shade.castShadow=true;lamp.add(shade)
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.025,12,10),new THREE.MeshBasicMaterial({color:'#fff2cf',toneMapped:false}));bulb.position.set(-.2,.34,.07);lamp.add(bulb)}
+statics.push({mesh:lamp,w:.17,d:.17,state:'static',vel:V()})
+const lampLight=new THREE.SpotLight('#ffd9a0',2.2,2.4,.75,.55,1.4)
+lampLight.position.set(.31,DESK_Y+.35,-.59);lampLight.target.position.set(-.05,DESK_Y,-.35);scene.add(lampLight,lampLight.target)
+lampLight.castShadow=true;lampLight.shadow.mapSize.set(1024,1024);lampLight.shadow.bias=-.0004;lampLight.shadow.radius=4
+// taza
+{const g=new THREE.Group();scene.add(g);g.position.set(-.5,DESK_Y,-.6)
+ const cup=new THREE.Mesh(new THREE.CylinderGeometry(.04,.036,.095,24),M({color:'#e9e2d3',roughness:.25}));cup.position.y=.0475;cup.castShadow=true;g.add(cup)
+ const h=new THREE.Mesh(new THREE.TorusGeometry(.025,.007,8,16,Math.PI),cup.material);h.position.set(.04,.05,0);h.rotation.z=-Math.PI/2;g.add(h)
+ const coffee=new THREE.Mesh(new THREE.CircleGeometry(.036,20),M({color:'#3a1f10',roughness:.15}));coffee.rotation.x=-Math.PI/2;coffee.position.y=.085;g.add(coffee);statics.cup=g}
+candles.push(candle(scene,-.6,DESK_Y,-.45))
+
+/* ---------------- luces ---------------- */
+scene.add(new THREE.HemisphereLight('#ffe8c8','#3b2414',.55))
+const sun=new THREE.DirectionalLight('#ffcf95',2.6)
+sun.position.set(-.9,3.0,-3.2);sun.target.position.set(.1,DESK_Y,-.2);scene.add(sun,sun.target)
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-1.6,right:1.6,top:1.6,bottom:-1.6,near:.5,far:7});sun.shadow.bias=-.0003;sun.shadow.normalBias=.02;sun.shadow.radius=3
+scene.traverse(o=>{if(o.isMesh&&o.geometry.type==='PlaneGeometry'&&o.material===mat.wall)o.castShadow=false})
+// haz de luz y polvo flotando
+const beamTex=tex(64,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fff0d0');gr.addColorStop(1,'#fff0d000');g.fillStyle=gr;g.fillRect(0,0,w,h);const sg=g.createLinearGradient(0,0,w,0);sg.addColorStop(0,'#000');sg.addColorStop(.25,'#fff');sg.addColorStop(.75,'#fff');sg.addColorStop(1,'#000');g.globalCompositeOperation='destination-in';g.fillStyle=sg;g.fillRect(0,0,w,h)})
+const beam=new THREE.Mesh(new THREE.PlaneGeometry(.95,1.9),new THREE.MeshBasicMaterial({map:beamTex,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}))
+beam.position.set(-.05,1.25,-.55);beam.rotation.set(-.62,0,0);scene.add(beam)
+const dust=(()=>{const n=320,pos=new Float32Array(n*3),ph=new Float32Array(n);for(let i=0;i<n;i++){pos[i*3]=-.6+rnd()*1.1;pos[i*3+1]=.8+rnd()*1.3;pos[i*3+2]=-.9+rnd()*.9;ph[i]=rnd()*100}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3))
+ const dot=tex(32,32,(c,w,h)=>{const r=c.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'#fff');r.addColorStop(1,'#fff0');c.fillStyle=r;c.fillRect(0,0,w,h)})
+ const p=new THREE.Points(g,new THREE.PointsMaterial({size:.006,map:dot,transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending,color:'#ffe9c0'}));scene.add(p);return {p,ph,base:pos.slice()}})()
+
+/* ---------------- objetos que se agarran ---------------- */
+const items=[],pick=[]
+const BT=.045,BW=.27,BL=.31 // carpeta: grosor, ancho de tapa, alto
+const qLying=yaw=>new THREE.Quaternion().setFromAxisAngle(V(0,1,0),yaw)
+// carpeta parada en el estante, con el lomo hacia el cuarto
+const qStandLocal=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0,0,-1),V(1,0,0),V(0,-1,0)))
+const qStand=shelf.quaternion.clone().multiply(qStandLocal)
+function slotLocal(i){const row=i<12?2:1,col=i%12;return V(-SW/2+.035+col*.056+BT/2,boardTop(row)+BL/2+.001,SD/2-.012-BW/2)}
+const slotWorld=i=>shelf.localToWorld(slotLocal(i))
+const outDir=V(0,0,1).applyQuaternion(shelf.quaternion)     // hacia afuera del estante
+function makeBinder(b){
+ const sp=M({map:spineTex(b),roughness:.55}),cover=M({map:coverTex(b),bumpMap:coverTex(b,true),bumpScale:2.2,roughness:.5}),back=M({color:leather(b.hue,24),roughness:.55})
+ const me=new THREE.Mesh(new THREE.BoxGeometry(BW,BT,BL),[mat.pages,sp,cover,back,mat.pages,mat.pages])
+ me.castShadow=me.receiveShadow=true;scene.add(me)
+ const it={kind:'binder',id:b.id,b,mesh:me,w:BW,h:BT,d:BL,home:b.slot,state:'shelf',vel:V(),yaw:0,out:0,outT:0}
+ me.userData.item=it;items.push(it);pick.push(me);return it
+}
+function makeThing(mesh,w,h,d,kind='thing'){const it={kind,mesh,w,h,d,state:'desk',vel:V(),yaw:mesh.rotation.y||0};mesh.userData.item=it;items.push(it);pick.push(mesh);return it}
+{const g=statics.cup,it=makeThing(g,.09,0,.08);pick.pop();g.children.forEach(c=>{c.userData.item=it;pick.push(c)})}
+// cajas de mazos sobre la mesa
+for(const [c,x,z,r] of [['#8c2f2a',.32,-.3,.3],['#2d3e66',.42,-.22,-.2]]){
+ const lbl=tex(128,128,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);g.fillStyle='#fff8';g.fillRect(16,30,w-32,22);g.fillStyle='#0003';g.fillRect(0,h-10,w,10)})
+ const sideM=M({map:lbl,roughness:.45}),topM=M({color:c,roughness:.4})
+ const m=new THREE.Mesh(new THREE.BoxGeometry(.075,.105,.095),[sideM,sideM,topM,topM,sideM,sideM]);m.castShadow=m.receiveShadow=true;m.position.set(x,DESK_Y+.0525,z);m.rotation.y=r;scene.add(m)
+ makeThing(m,.075,.105,.095)}
+// cartas sueltas de la mesa de la vista clásica
+const cards=[],texLoader=new THREE.TextureLoader().setCrossOrigin('anonymous')
+const backTex=texLoader.load('icons/card-back.jpg',t=>t.colorSpace=THREE.SRGBColorSpace)
+const toDeskXZ=(x,y)=>[(x-1200)/2400*1.3,-.42+(y-618)/1236*.66]
+const toTableXY=p=>[Math.round(p.x/1.3*2400+1200),Math.round((p.z+.42)/.66*1236+618)]
+;(lib.table||[]).slice(0,30).forEach((t,idx)=>{
+ if(!t?.c?.img)return
+ const front=M({color:'#ddd',roughness:.35}),edge=M({color:'#e8e3d8'})
+ texLoader.load(t.c.img,tx=>{tx.colorSpace=THREE.SRGBColorSpace;front.map=tx;front.color.set('#fff');front.needsUpdate=true})
+ const m=new THREE.Mesh(new THREE.BoxGeometry(.063,.0008,.088),[edge,edge,front,M({map:backTex,roughness:.4}),edge,edge])
+ const [x,z]=toDeskXZ(t.x,t.y);m.position.set(Math.max(-.65,Math.min(.65,x)),DESK_Y+.0004+idx*.0009,Math.max(-.74,Math.min(-.1,z)));m.rotation.y=-(t.r||0)*DEG
+ m.castShadow=m.receiveShadow=true;scene.add(m)
+ const it=makeThing(m,.063,.0008+idx*.0009,.088,'card');it.idx=idx;it.yaw=m.rotation.y;cards.push(it)
+})
+// las carpetas
+const binders=lib.list.map(makeBinder)
+let deskBinder=null
+const DESK_REST=V(-.05,DESK_Y+BT/2,-.38)
+for(const it of binders){
+ if(it.id===lib.active&&!deskBinder){deskBinder=it;it.state='desk';it.mesh.position.copy(DESK_REST);it.yaw=3*DEG;it.mesh.quaternion.copy(qLying(it.yaw))}
+ else{it.state='shelf';it.mesh.position.copy(slotWorld(it.home));it.mesh.quaternion.copy(qStand)}
+}
+$('#open').disabled=!deskBinder
+
+/* ---------------- cámara: sentado frente a la mesa ---------------- */
+const poses={
+ desk:{p:V(0,1.2,.42),yaw:0,pitch:-34},
+ lean:{p:V(-.03,1.04,-.02),yaw:0,pitch:-64},
+ shelf:{p:V(.22,1.28,.02),yaw:-80,pitch:-12},
+}
+let view='desk',lean=0,leanGoal=0,look={yaw:0,pitch:0},mx=0,my=0,shake=0
+const cam={p:poses.desk.p.clone(),yaw:0,pitch:-34}
+function setView(v){view=v;look.yaw=look.pitch=0;$('#vDesk').classList.toggle('on',v==='desk');$('#vShelf').classList.toggle('on',v==='shelf')}
+$('#vDesk').onclick=()=>setView('desk');$('#vShelf').onclick=()=>setView('shelf')
+function updateCamera(dt,t){
+ const a=view==='shelf'?poses.shelf:null
+ const tp=a?a.p.clone():poses.desk.p.clone().lerp(poses.lean.p,lean)
+ const ty=(a?a.yaw:0)+look.yaw-mx*5,tpi=(a?a.pitch:poses.desk.pitch+(poses.lean.pitch-poses.desk.pitch)*lean)+look.pitch-my*3.5
+ const k=1-Math.exp(-dt*4.2)
+ cam.p.lerp(tp,k);cam.yaw+=(ty-cam.yaw)*k;cam.pitch+=(tpi-cam.pitch)*k
+ // respiración y golpe
+ camera.position.copy(cam.p);camera.position.y+=Math.sin(t*1.1)*.0018+(shake?Math.sin(t*70)*shake*.002:0)
+ camera.rotation.set(cam.pitch*DEG,cam.yaw*DEG,0)
+}
+
+/* ---------------- puntero ---------------- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2()
+let hold=null,down=null,hover=null,pinch=null
+const shelfHit=new THREE.Mesh(new THREE.BoxGeometry(SW,1.0,.5),new THREE.MeshBasicMaterial({visible:false}));shelfHit.position.set(0,.93,SD/2);shelf.add(shelfHit)
+function setRay(x,y){ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera)}
+function hitItem(x,y){setRay(x,y);const h=ray.intersectObjects(pick,false)[0];return h?h.object.userData.item:null}
+function planeAt(y){const pl=new THREE.Plane(V(0,1,0),-y),p=V();return ray.ray.intersectPlane(pl,p)?p:null}
+const cv=renderer.domElement
+cv.addEventListener('pointerdown',e=>{
+ if(e.button!==0&&e.pointerType==='mouse')return
+ cv.setPointerCapture(e.pointerId)
+ if(down&&e.pointerType==='touch'){pinch={id:e.pointerId,d0:Math.hypot(e.clientX-down.x,e.clientY-down.y),l0:leanGoal,x:e.clientX,y:e.clientY};return}
+ const it=hitItem(e.clientX,e.clientY)
+ down={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,it,moved:false,yaw:look.yaw,pitch:look.pitch,t:performance.now()}
+ hideHint()
+})
+cv.addEventListener('pointermove',e=>{
+ if(e.pointerType==='mouse'){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5}
+ if(pinch&&e.pointerId===pinch.id){pinch.x=e.clientX;pinch.y=e.clientY}
+ if(pinch&&down){const d=Math.hypot(pinch.x-down.x,pinch.y-down.y);leanGoal=Math.max(0,Math.min(1,pinch.l0+(d-pinch.d0)/250));if(view!=='desk')setView('desk')}
+ if(!down||e.pointerId!==down.id){if(!down)hoverAt(e.clientX,e.clientY);return}
+ down.x=e.clientX;down.y=e.clientY
+ if(pinch)return
+ if(!down.moved&&Math.hypot(down.x-down.sx,down.y-down.sy)<6)return
+ if(!down.moved){down.moved=true;if(down.it&&!busy(down.it))grab(down.it)}
+ if(!hold){// mirar alrededor
+  look.yaw=Math.max(-80,Math.min(80,down.yaw+(down.x-down.sx)*.16));look.pitch=Math.max(-35,Math.min(40,down.pitch+(down.y-down.sy)*.12))}
+})
+function up(e){
+ if(pinch&&e.pointerId===pinch.id){pinch=null;return}
+ if(!down||e.pointerId!==down.id)return
+ const d=down;down=null;pinch=null
+ if(hold){release();return}
+ if(!d.moved&&d.it)tap(d.it,performance.now()-lastTap<330&&lastTapIt===d.it)
+ if(!d.moved){lastTap=performance.now();lastTapIt=d.it}
+}
+let lastTap=0,lastTapIt=null
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)
+cv.addEventListener('wheel',e=>{e.preventDefault();if(view!=='desk')setView('desk');leanGoal=Math.max(0,Math.min(1,leanGoal-e.deltaY*.0012));hideHint()},{passive:false})
+cv.addEventListener('dblclick',e=>{if(!hitItem(e.clientX,e.clientY)){look.yaw=look.pitch=0}})
+function hoverAt(x,y){
+ const it=hitItem(x,y)
+ if(hover&&hover!==it)hover.outT=0
+ hover=it
+ if(it&&it.state==='shelf')it.outT=1
+ cv.style.cursor=it?(it.state==='anim'?'default':'grab'):'default'
+ const tip=$('#tip')
+ if(it?.kind==='binder'){tip.textContent=it.b.name+(it.state==='shelf'?' · tocá para sacarla':it===deskBinder?' · doble toque para abrir':'');tip.style.left=x+'px';tip.style.top=y+'px';tip.style.opacity=1}else tip.style.opacity=0
+}
+let hintT=setTimeout(hideHint,9000)
+function hideHint(){clearTimeout(hintT);$('#hint').style.opacity=0}
+const busy=it=>it.state==='anim'
+
+/* ---------------- agarrar, soltar, guardar ---------------- */
+function grab(it){
+ hold=it;it.state='held';it.vel.set(0,0,0);it.prev=it.mesh.position.clone();it.overShelf=0
+ if(it.kind==='binder'&&it!==deskBinder&&deskBinder&&deskBinder!==it)goHome(deskBinder)
+ cv.style.cursor='grabbing'
+}
+function deskTarget(it){
+ const p=planeAt(DESK_Y+it.h/2+.06)
+ if(!p)return null
+ p.x=Math.max(-.7+it.w/2,Math.min(.7-it.w/2,p.x));p.z=Math.max(-.78+it.d/2,Math.min(-.06-it.d/2,p.z))
+ return p
+}
+function release(){
+ const it=hold;hold=null;cv.style.cursor='default'
+ if(it.kind==='binder'&&it.overShelf>.5){storeIn(it);return}
+ it.state='desk';it.vel.y=0
+ if(it.kind==='binder'){if(deskBinder&&deskBinder!==it)goHome(deskBinder);deskBinder=it;$('#open').disabled=false}
+ setTimeout(persist,900)
+}
+function tap(it,dbl){
+ $('#tip').style.opacity=0
+ if(busy(it))return
+ if(it.kind==='binder'&&it.state==='shelf')return takeOut(it)
+ if(it.kind==='binder'&&it===deskBinder&&dbl)return openBinder()
+ // un toquecito: la cosa salta apenas
+ if(it.state==='desk'){it.vel.y=.55;it.mesh.position.y+=.002}
+}
+// animaciones con curva: posición por tramos y giro suave
+function animate(it,dur,pathFn,qFn,done){it.state='anim';it.anim={t:0,dur,pathFn,qFn,done}}
+function bez(a,b,c,d,t){const u=1-t;return a.clone().multiplyScalar(u*u*u).add(b.clone().multiplyScalar(3*u*u*t)).add(c.clone().multiplyScalar(3*u*t*t)).add(d.clone().multiplyScalar(t*t*t))}
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2
+const smooth=(a,b,t)=>Math.max(0,Math.min(1,(t-a)/(b-a)))
+function takeOut(it){
+ if(deskBinder&&deskBinder!==it)goHome(deskBinder)
+ const s=it.mesh.position.clone(),out=s.clone().add(outDir.clone().multiplyScalar(.24)),q0=it.mesh.quaternion.clone()
+ const rest=DESK_REST.clone().add(V((rnd()-.5)*.06,0,(rnd()-.5)*.04)),yaw=(rnd()-.5)*8*DEG,q1=qLying(yaw)
+ const above=rest.clone().add(V(0,.32,0))
+ deskBinder=it;$('#open').disabled=false
+ animate(it,1.6,t=>t<.28?s.clone().lerp(out,ease(t/.28)):bez(out,out.clone().add(V(-.1,.12,0)),above,rest.clone().add(V(0,.05,0)),ease((t-.28)/.72)),
+  t=>q0.clone().slerp(q1,ease(smooth(.22,.85,t))),
+  ()=>{it.state='desk';it.yaw=yaw;it.vel.set(0,-.9,0);persist()})
+ setTimeout(()=>setView('desk'),550)
+}
+function goHome(it,cb){
+ const s=it.mesh.position.clone(),q0=it.mesh.quaternion.clone(),slot=slotWorld(it.home),out=slot.clone().add(outDir.clone().multiplyScalar(.2))
+ if(deskBinder===it){deskBinder=null;$('#open').disabled=true}
+ animate(it,1.9,t=>t<.62?bez(s,s.clone().add(V(0,.35,0)),out.clone().add(V(-.15,.2,0)),out,ease(t/.62)):out.clone().lerp(slot,1-Math.pow(1-smooth(.62,1,t),3)),
+  t=>q0.clone().slerp(qStand,ease(smooth(.05,.66,t))),
+  ()=>{it.state='shelf';it.mesh.position.copy(slot);shake=.6;persist();cb?.()})
+}
+// soltar sobre la biblioteca: ya viene parada, entra despacio a su lugar
+function storeIn(it){
+ const s=it.mesh.position.clone(),q0=it.mesh.quaternion.clone(),slot=slotWorld(it.home)
+ if(deskBinder===it){deskBinder=null;$('#open').disabled=true}
+ animate(it,1.0,t=>s.clone().lerp(slot,1-Math.pow(1-t,3)),t=>q0.clone().slerp(qStand,ease(Math.min(1,t*1.6))),()=>{it.state='shelf';shake=.6;persist()})
+}
+function openBinder(){
+ if(!deskBinder)return
+ persist()
+ location.href=$('#classic').href
+}
+$('#open').onclick=openBinder
+$('#classic').href=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'folio.html':'./'
+
+/* ---------------- física de la mesa ---------------- */
+const clock=new THREE.Clock()
+function stepItems(dt,t){
+ // la cosa agarrada sigue al dedo con inercia y se inclina según cómo la movés
+ if(hold&&down){
+  setRay(down.x,down.y)
+  const it=hold,m=it.mesh
+  let target=deskTarget(it),qT=qLying(it.yaw)
+  const overShelf=it.kind==='binder'&&ray.intersectObject(shelfHit,false).length>0
+  it.overShelf+=((overShelf?1:0)-it.overShelf)*(1-Math.exp(-dt*5))
+  if(it.kind==='binder'&&it.overShelf>.02){
+   const slot=slotWorld(it.home),front=slot.clone().add(outDir.clone().multiplyScalar(.22))
+   target=target?target.clone().lerp(front,it.overShelf):front
+   qT=qLying(it.yaw).slerp(qStand,ease(it.overShelf))
+  }
+  if(target){m.position.lerp(target,1-Math.exp(-dt*13))}
+  const v=m.position.clone().sub(it.prev).divideScalar(Math.max(dt,1e-3));it.prev=m.position.clone()
+  it.vel.lerp(v,.3)
+  const tilt=new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.max(-.35,Math.min(.35,it.vel.z*.45)),0,Math.max(-.35,Math.min(.35,-it.vel.x*.45))))
+  m.quaternion.slerp(tilt.multiply(qT),1-Math.exp(-dt*(it.overShelf>.3?5:12)))
+  // con los bordes de la pantalla, la cabeza gira para seguirla
+  // llevar la carpeta al borde derecho gira la cabeza hacia la biblioteca, y al izquierdo vuelve a la mesa
+  const ex=down.x/innerWidth
+  if(it.kind==='binder'){if(view==='desk'&&ex>.86){setView('shelf');it.turned=performance.now()}else if(view==='shelf'&&ex<.1&&performance.now()-(it.turned||0)>700)setView('desk')}
+ }
+ for(const it of items){
+  if(it.state==='anim'){const a=it.anim;a.t+=dt/a.dur;const k=Math.min(1,a.t);it.mesh.position.copy(a.pathFn(k));it.mesh.quaternion.copy(a.qFn(k));if(k>=1){it.anim=null;a.done?.()}continue}
+  if(it.state==='shelf'&&it.kind==='binder'){// se asoma al pasar el mouse
+   it.out+=((hover===it?it.outT:0)-it.out)*(1-Math.exp(-dt*9))
+   it.mesh.position.copy(slotWorld(it.home)).add(outDir.clone().multiplyScalar(.06*it.out)).add(V(0,.006*it.out,0))
+   continue}
+  if(it.state!=='desk')continue
+  const m=it.mesh,rest=DESK_Y+it.h/2
+  it.vel.y-=9.8*dt;m.position.y+=it.vel.y*dt
+  if(m.position.y<=rest){if(it.vel.y<-.6&&it.kind!=='card')shake=Math.min(1.4,shake+(-it.vel.y)*.5);m.position.y=rest;it.vel.y=-it.vel.y*.28;if(Math.abs(it.vel.y)<.12)it.vel.y=0}
+  m.position.x+=it.vel.x*dt;m.position.z+=it.vel.z*dt;it.vel.x*=Math.exp(-dt*7);it.vel.z*=Math.exp(-dt*7)
+  m.quaternion.slerp(qLying(it.yaw),1-Math.exp(-dt*10))
+ }
+ // empujones: lo que agarrás corre a lo que toca
+ const solid=items.filter(i=>(i.state==='desk'||i.state==='held')&&i.kind!=='card').concat(statics)
+ for(let i=0;i<solid.length;i++)for(let j=i+1;j<solid.length;j++){
+  const a=solid[i],b=solid[j],pa=a.mesh.position,pb=b.mesh.position
+  const ox=(a.w+b.w)/2-Math.abs(pa.x-pb.x),oz=(a.d+b.d)/2-Math.abs(pa.z-pb.z)
+  if(ox<=0||oz<=0)continue
+  let mover=a.state==='held'?b:b.state==='held'?a:b,other=mover===a?b:a
+  if(mover.state==='static'){mover=other;other=a===mover?b:a}
+  if(mover.state==='static')continue
+  if(ox<oz){const s=Math.sign(mover.mesh.position.x-other.mesh.position.x)||1;mover.mesh.position.x+=s*ox*(a.state==='held'||b.state==='held'?1:.5);mover.vel.x=s*.25}
+  else{const s=Math.sign(mover.mesh.position.z-other.mesh.position.z)||1;mover.mesh.position.z+=s*oz*(a.state==='held'||b.state==='held'?1:.5);mover.vel.z=s*.25}
+  mover.mesh.position.x=Math.max(-.7+mover.w/2,Math.min(.7-mover.w/2,mover.mesh.position.x));mover.mesh.position.z=Math.max(-.78+mover.d/2,Math.min(-.06-mover.d/2,mover.mesh.position.z))
+ }
+}
+
+/* ---------------- vida ---------------- */
+function life(dt,t){
+ for(const c of candles){const f=1+Math.sin(t*13)*.06+Math.sin(t*7.3)*.05+(Math.random()-.5)*.06;c.light.intensity=.35*f;c.flame.scale.set(1,2.1*f,1)}
+ plant.children.forEach(l=>{if(l.userData.base)l.rotation.z=l.userData.base.z+Math.sin(t*.9+l.userData.ph)*.04})
+ curtains.forEach((c,i)=>c.rotation.y=Math.sin(t*.35+i*2)*.03)
+ const p=dust.p.geometry.attributes.position
+ for(let i=0;i<p.count;i++){const ph=dust.ph[i];p.setXYZ(i,dust.base[i*3]+Math.sin(t*.07+ph)*.12,dust.base[i*3+1]+Math.sin(t*.05+ph*1.7)*.1,dust.base[i*3+2]+Math.cos(t*.06+ph)*.1)}
+ p.needsUpdate=true
+ beam.material.opacity=.065+Math.sin(t*.3)*.012
+ lampLight.intensity=2.2*(1+Math.sin(t*.5)*.01)
+ shake*=Math.exp(-dt*9);if(shake<.01)shake=0
+}
+
+/* ---------------- bucle ---------------- */
+function frame(){
+ const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime
+ lean+=(leanGoal-lean)*(1-Math.exp(-dt*5))
+ stepItems(dt,t);life(dt,t);updateCamera(dt,t)
+ renderer.render(scene,camera)
+ requestAnimationFrame(frame)
+}
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?68:52;camera.updateProjectionMatrix()})
+dispatchEvent(new Event('resize'))
+requestAnimationFrame(()=>{frame();setTimeout(()=>{$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),900)},250)})
+window.__room={slotWorld,items,binders,get deskBinder(){return deskBinder},setView,camera,scene}
+</script>
+</html>

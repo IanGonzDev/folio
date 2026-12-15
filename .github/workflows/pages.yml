@@ -28,6 +28,7 @@ jobs:
           mkdir -p _site
           # la página principal es Folio, el binder 3D
           cp folio.html _site/index.html
+          cp room.html _site/room.html
           cp -r icons _site/
           node scripts/build-prices.mjs _site/prices
       - uses: actions/upload-pages-artifact@v4

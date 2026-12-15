@@ -1123,6 +1123,7 @@ $('#position').onclick=()=>{
 $('#menu').onclick=()=>{
  const curB=lib.list.find(b=>b.id===lib.active)
  show(curB?curB.name:'Biblioteca')
+ action('Entrar al cuarto en 3D (prueba)',()=>{save();location.href='room.html'})
  if(curB)action('Cambiar el nombre de la carpeta',()=>{const n=prompt('Nombre de la carpeta',curB.name);if(n&&n.trim()){curB.name=n.trim().slice(0,40);save();modal.close()}})
  action('Cómo usar Folio',()=>{show('Cómo usar Folio');body.insertAdjacentHTML('beforeend','<p>Tocá un bolsillo vacío para buscar una carta por su nombre en inglés. Tocá una carta para ver el precio de venta de Card Kingdom en USD. La lista se vuelve a consultar después de 15 minutos al seleccionar una carta.</p><p>Arrastrá una carta a otro bolsillo para intercambiarlas. Sostenela sobre una flecha para pasar de página.</p><p>Deslizá una hoja desde un margen o bolsillo vacío. Tocá los números para saltar a otra página. Usá el cubo para girar la carpeta y volvé a tocarlo para salir. Con zoom, arrastrá la mesa para desplazarte.</p><small>Folio alfa · Datos e imágenes de Scryfall. Magic: The Gathering © Wizards of the Coast. Proyecto independiente, sin afiliación oficial.</small>')})
 
