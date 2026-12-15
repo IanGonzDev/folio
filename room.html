@@ -31,7 +31,7 @@ canvas{display:block;touch-action:none;outline:none}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#1b120b;color:#f3e3c6;font:18px Georgia,serif;transition:opacity .8s}
 </style>
 <div id="load">Armando el cuarto…</div>
-<div id="top">Folio <a id="classic" href="./">Vista clásica</a></div>
+<div id="top">Folio <a id="classic" href="./">Vista clásica</a><small style="font:11px sans-serif;opacity:.6">v3.1</small></div>
 <div id="hint">Arrastrá para mirar · Rueda o pellizco para acercarte · Agarrá las cosas de la mesa</div>
 <div id="tip"></div>
 <div id="cardInfo"></div>
@@ -330,7 +330,7 @@ function updateCamera(dt,t){
  let tp,ty,tpi
  if(view==='open'&&ob){// inclinado sobre la carpeta abierta: la distancia justa para que entren las dos hojas
   const vf=camera.fov*DEG,hf=2*Math.atan(Math.tan(vf/2)*camera.aspect),d=Math.max(.35/Math.tan(hf/2),.2/Math.tan(vf/2))
-  tp=openG.position.clone().add(V(0,Math.sin(62*DEG)*d,Math.cos(62*DEG)*d));ty=-mx*2;tpi=-62-my*1.5
+  tp=openG.position.clone().add(V(0,Math.sin(62*DEG)*d,Math.cos(62*DEG)*d));ty=0;tpi=-62
  }else{
   const a=view==='shelf'?poses.shelf:null
   tp=a?a.p.clone():poses.desk.p.clone().lerp(poses.lean.p,lean)
@@ -723,8 +723,10 @@ function pickSlot(x,y){
  setRay(x,y);const h=ray.intersectObjects(ob.pick,false)[0];if(!h)return null
  const {i,side}=h.object.userData,p=2*i+side,X=(side?1-h.uv.x:h.uv.x)*PW,Y=(1-h.uv.y)*PH
  if(!(p===2*ob.f||p===2*ob.f-1))return null
- for(let j=0;j<9;j++){const [sx,sy,w,hh]=slotRect(j,p%2===1);if(X>=sx-6&&X<=sx+w+6&&Y>=sy-6&&Y<=sy+hh+6){const k=p*9+j;return {c:ob.db.cards?.[k]||null,k,p,pt:h.point.clone()}}}
- return null
+ // cualquier punto dentro de la grilla (también el espacio entre bolsillos) cuenta como el bolsillo más cercano
+ const [x0,y0]=slotRect(0,p%2===1),col=Math.floor((X-x0+GX/2)/(CW+GX)),row=Math.floor((Y-y0+GY/2)/(CH+GY))
+ if(col<0||col>2||row<0||row>2)return null
+ const k=p*9+row*3+col;return {c:ob.db.cards?.[k]||null,k,p,pt:h.point.clone()}
 }
 const pickCard=(x,y)=>{const s=pickSlot(x,y);return s?.c?s:null}
 // centro de un bolsillo en el mundo, si su página está arriba
@@ -942,6 +944,6 @@ function frame(){
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?68:52;camera.updateProjectionMatrix()})
 dispatchEvent(new Event('resize'))
 requestAnimationFrame(()=>{frame();setTimeout(()=>{$('#load').style.opacity=0;setTimeout(()=>$('#load').remove(),900)},250)})
-window.__room={get ob(){return ob},slotWorld,items,binders,get deskBinder(){return deskBinder},setView,camera,scene}
+window.__room={pickSlot:(x,y)=>pickSlot(x,y),get turn(){return turn},get bd(){return bd},get ob(){return ob},slotWorld,items,binders,get deskBinder(){return deskBinder},setView,camera,scene}
 </script>
 </html>
