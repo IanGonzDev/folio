@@ -179,16 +179,16 @@ button.divider:hover{color:#3a3226;background:linear-gradient(90deg,var(--c),col
  .loose:hover .ck.ok{opacity:1;transform:translate(-50%,-14px) scale(1);transition-delay:.06s}}
 #desk.grabbing,#desk.grabbing *{cursor:grabbing!important}
 /* cinta de raso: baja por el lomo, cae por el borde y queda sobre la mesa */
-#ribbon{position:absolute;left:489px;top:8px;width:22px;height:683px;transform:translateZ(1.5px);transform-style:preserve-3d;pointer-events:auto;cursor:grab;touch-action:none;
- background:repeating-linear-gradient(0deg,#ffffff08 0 1px,#0000 1px 3px),linear-gradient(90deg,#6c0a0e,#b3141a 22%,#e2282e 48%,#c11a20 64%,#7c0d11);
- box-shadow:0 0 3px #0008,1px 2px 4px #0006;border-radius:2px 2px 0 0}
+#ribbon{position:absolute;left:489px;top:8px;width:22px;height:683px;transform:translateZ(5px);transform-style:preserve-3d;pointer-events:auto;cursor:grab;touch-action:none;
+ background:repeating-linear-gradient(0deg,#ffffff08 0 1px,#0000 1px 3px),linear-gradient(90deg,#6c0a0e,#b3141a 22%,#e2282e calc(48% + var(--sheen,0px)),#c11a20 64%,#7c0d11);
+ box-shadow:3px 0 3px -1px #0007,-3px 0 3px -1px #0007;border-radius:2px 2px 0 0}
 #ribbon:active{cursor:grabbing}
 #ribbon>div{position:absolute;left:0;top:100%;width:100%;height:3px;transform-origin:top;transform:rotateX(-90deg);transform-style:preserve-3d;
- background:linear-gradient(90deg,#4e0709,#8e1015 30%,#a8161b 50%,#8e1015 70%,#4e0709)}
+ background:linear-gradient(90deg,#6c0a0e,#b3141a 22%,#e2282e calc(48% + var(--sheen,0px)),#c11a20 64%,#7c0d11)}
 #ribbon>div>div{position:absolute;left:0;top:100%;width:100%;height:var(--len,58px);transform-origin:top;transform:rotateX(var(--lift,90deg));
- background:repeating-linear-gradient(0deg,#ffffff0a 0 1px,#0000 1px 3px),linear-gradient(90deg,#6c0a0e,#b3141a 22%,#ec3035 calc(48% + var(--sheen,0px)),#c11a20 64%,#7c0d11);
+ background:repeating-linear-gradient(0deg,#ffffff0a 0 1px,#0000 1px 3px),linear-gradient(#0000,#0000),linear-gradient(90deg,#6c0a0e,#b3141a 22%,#e2282e calc(48% + var(--sheen,0px)),#c11a20 64%,#7c0d11);
  clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 11px),0 100%)}
-#ribbon i{position:absolute;inset:0;background:linear-gradient(#0000 96.6%,#0000 97.8%,#ff8a8a33 98.3%,#0003 99%)}
+#ribbon i{display:none}
 /* tapa que se cierra: copia de la mitad derecha + la tapa de afuera */
 #book.shut .stack.right,#book.shut #pages .sheet.right{visibility:hidden}
 #book.shut #cover{clip-path:inset(-60px 50% -80px -60px)}
